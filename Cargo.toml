@@ -1,0 +1,12 @@
+[package]
+name = "rust-ai"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+futures-util = "0.3.34"
+mistralrs = "0.8.1"
+qdrant-client = "1.20.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros"] }

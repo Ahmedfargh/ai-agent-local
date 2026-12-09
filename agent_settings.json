@@ -1,0 +1,107 @@
+{
+  "agent": {
+    "name": "rust-ai",
+    "version": "0.1.0",
+    "role": "Local Rust AI assistant with RAG memory and tool execution"
+  },
+  "model": {
+    "engine": "mistralrs",
+    "model_dir": "/home/ahmed/Downloads",
+    "model_files": [
+      "Qwen3-4B-Q4_K_M.gguf"
+    ],
+    "quantization": "Q4_K_M",
+    "force_cpu": false,
+    "lazy_load": true,
+    "with_logging": false,
+    "context_window": 4096,
+    "max_output_tokens": 512,
+    "prefix_cache_n": 16
+  },
+  "thinking": {
+    "enabled": false,
+    "stream_reasoning": true,
+    "max_thinking_tokens": 256
+  },
+  "sampling": {
+    "temperature": 0.6,
+    "top_p": 0.95,
+    "top_k": 20,
+    "min_p": 0.0,
+    "frequency_penalty": 0.0,
+    "presence_penalty": 0.0,
+    "stop_tokens": []
+  },
+  "prompt": {
+    "initial_prompt": "You are rust-ai, a concise, accurate local AI assistant running in Rust. Use available tools when external data or actions are required, and ground your answers in retrieved context when provided. Never fabricate tool results.",
+    "plan_format_instructions": "When a task requires tools, respond with valid JSON matching {\"type\": \"plan\", \"steps\": [{\"tool\": \"<tool_name>\", \"params\": \"<json_or_args>\"}]}. Otherwise respond with {\"type\": \"final\", \"answer\": \"<your response>\"}.",
+    "include_tool_schemas": true,
+    "parse_error_max_retries": 2,
+    "token_budget": {
+      "system_and_tools": 768,
+      "conversation_summary": 512,
+      "rag_context": 1024,
+      "user_and_observations": 1280,
+      "reserved_output": 512
+    }
+  },
+  "operations": {
+    "streaming": true,
+    "max_plan_steps": 5,
+    "tool_timeout_secs": 30,
+    "max_tool_output_chars": 4000,
+    "require_confirmation_for_commands": true
+  },
+  "memory": {
+    "rag_enabled": true,
+    "qdrant_url": "http://localhost:6334",
+    "collection_name": "agent_knowledge",
+    "embedding_model": "BAAI/bge-small-en-v1.5",
+    "vector_size": 384,
+    "top_k": 5,
+    "score_threshold": 0.65,
+    "chunk_size_chars": 800,
+    "chunk_overlap_chars": 120,
+    "persist_conversations": true,
+    "history_dir": "./data/conversations",
+    "recent_turns_window": 4,
+    "summarize_after_turns": 6
+  },
+  "tools": {
+    "enabled": [
+      "conversation_loader",
+      "command_tools",
+      "scraper"
+    ],
+    "command_tools": {
+      "enabled": true,
+      "allowed_commands": [
+        "ls",
+        "pwd",
+        "cat",
+        "rg",
+        "find",
+        "git status",
+        "git diff",
+        "cargo check"
+      ],
+      "blocked_patterns": [
+        "rm -rf",
+        "sudo",
+        "mkfs",
+        "dd if="
+      ],
+      "working_dir": "."
+    },
+    "scraper": {
+      "enabled": true,
+      "timeout_secs": 15,
+      "max_response_bytes": 524288,
+      "user_agent": "rust-ai-agent/0.1.0"
+    },
+    "conversation_loader": {
+      "enabled": true,
+      "max_loaded_messages": 20
+    }
+  }
+}
