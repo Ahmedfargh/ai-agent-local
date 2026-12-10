@@ -6,11 +6,16 @@ A local-first AI agent written in **Rust**, powered by quantized GGUF models via
 
 ## Features
 
-- **Local Quantized LLM Inference** — Runs quantized `.gguf` models (e.g. `Qwen3-4B-Q4_K_M.gguf`) directly in-process via `mistralrs`.
-- **Swappable Inference Trait** — Decoupled behind `InterfenceEngine` (`MistralEngine` implementation included).
-- **Live Token Streaming & Thinking Control** — Streams both answer tokens and optional chain-of-thought (`reasoning_content`), with `[TTFT]` timing and lazy model loading.
-- **Typed JSON Configuration** — Centralized, validated settings in [`agent_settings.json`](./agent_settings.json) covering initial prompt, token window & budget, thinking, sampling, RAG/Qdrant, and tool guardrails.
-- **Architecture Diagrams** — System rationale, UML class/trait structure, and prompt pipeline documented in [`Untitled Diagram.drawio`](./Untitled%20Diagram.drawio).
+- **Local Quantized LLM Inference** — Runs quantized `.gguf` models (e.g. `Qwen3-4B-Q4_K_M.gguf`) directly in-process via `mistralrs` behind the `InterfenceEngine` trait (`MistralEngine`).
+- **Local ONNX Embeddings (`nomic-embed-text-v1.5`)** — Runs `model-int8.onnx` locally via `ort 2.0` (`load-dynamic`) + `tokenizers`, with masked mean pooling, LayerNorm, and L2 normalization behind `EmbeddingTrait`.
+- **Qdrant RAG Pipeline** — `RagPipeline` composes `EmbeddingTrait` + `VectorStore` (`QdrantStore` via gRPC) for document chunking/ingestion and token-budgeted context retrieval (`rag_ctx`), with graceful fallback when Qdrant is offline.
+- **SOLID Agent Core & Tool Loop** — `AgentCore` implements `AgentInterface`, orchestrating lazy loading, RAG retrieval, streaming inference (`[TTFT]` timing), and multi-step tool execution via `ToolFactory` (`AiTool`).
+- **Built-in Device & System Tools**:
+  - `device_info` — Detects OS, host/motherboard, CPU, RAM/swap, disks, network interfaces, thermal sensors, GPUs, and top processes (`sysinfo`).
+  - `device_explorer` — Safely lists directories, stats files, reads text previews, and searches paths within configured bounds.
+  - `command_tools` — Executes allowlisted shell commands with blocked-pattern filtering and output truncation.
+- **Typed JSON Configuration** — Centralized, validated settings in [`agent_settings.json`](./agent_settings.json).
+- **Architecture Diagrams** — Component rationale, UML structure, prompt pipeline, and RAG/embedding flows documented in [`Untitled Diagram.drawio`](./Untitled%20Diagram.drawio).
 
 ---
 
@@ -18,17 +23,38 @@ A local-first AI agent written in **Rust**, powered by quantized GGUF models via
 
 ```text
 rust-ai/
-├── Cargo.toml                         # Crate manifest & dependencies
-├── Makefile                           # Common build, test, run, and Qdrant targets
-├── agent_settings.json                # Runtime configuration (model, prompt, RAG, tools)
-├── Untitled Diagram.drawio            # Architecture & prompt pipeline diagrams
+├── Cargo.toml                                  # Crate manifest & dependencies
+├── Makefile                                    # Build, test, run, and Qdrant targets
+├── agent_settings.json                         # Runtime config (model, prompt, embedding, RAG, tools)
+├── Untitled Diagram.drawio                     # 4-page architecture & pipeline diagrams
 └── src/
-    ├── main.rs                        # CLI REPL entrypoint & streaming output
-    ├── config.rs                      # Strongly-typed config loader & validator
-    └── interference_engines/
-        ├── interfernce_interface.rs   # Inference engine trait & BoxStream alias
-        └── mistralrs_engine/
-            └── mistral_engine.rs      # GGUF mistral.rs implementation
+    ├── main.rs                                 # CLI REPL entrypoint & streaming output
+    ├── config.rs                               # Strongly-typed config loader & validator
+    ├── agent.rs                                # Agent module exports
+    ├── agent/
+    │   ├── interface.rs                        # AgentInterface trait & PlanStep / AgentOutput
+    │   └── core.rs                             # AgentCore orchestrator & tool-plan loop
+    ├── interference_engines.rs                 # Inference module exports
+    ├── interference_engines/
+    │   ├── interfernce_interface.rs            # InterfenceEngine trait & BoxStream alias
+    │   └── mistralrs_engine/
+    │       └── mistral_engine.rs               # GGUF mistral.rs implementation
+    ├── rag.rs                                  # RAG module exports
+    ├── rag/
+    │   ├── pipeline.rs                         # RagPipeline (chunking, ingest, retrieve, pack)
+    │   ├── embedding/
+    │   │   ├── interface/embedding_trait.rs    # EmbeddingTrait
+    │   │   └── onnex_embedding/onnex_embedding.rs # NomicOnnxEmbedder (ort + tokenizers)
+    │   └── vector_store/
+    │       ├── interface.rs                    # VectorStore trait & VectorChunk / RetrievedChunk
+    │       └── qdrant_db/vector_store.rs       # QdrantStore gRPC implementation
+    ├── tools.rs                                # Tools module exports
+    └── tools/
+        ├── interface.rs                        # AiTool trait
+        ├── factory.rs                          # ToolFactory registry
+        ├── command_tool.rs                     # Allowlisted command execution tool
+        ├── device_info_tool.rs                 # Hardware/OS/GPU/process inspector
+        └── device_explorer_tool.rs             # Bounded filesystem explorer
 ```
 
 ---
@@ -39,6 +65,7 @@ rust-ai/
 - **C/C++ compiler & CMake**: Required for native dependencies (`aws-lc-sys`, `esaxx-rs`, etc.)
 - **Disk space**: At least **10 GB** free for release compilation artifacts (`target/`)
 - **Local GGUF Model**: A quantized GGUF model file (default config expects `Qwen3-4B-Q4_K_M.gguf`)
+- **Local ONNX Embedding Model *(for RAG)***: `nomic-embed-text-v1.5` ONNX files (`model-int8.onnx`, `tokenizer.json`) + `libonnxruntime.so` (1.31.x, loaded dynamically via `ort`)
 - **Docker** *(optional)*: For running a local Qdrant vector database
 
 ---
@@ -208,8 +235,9 @@ cd ai-agent-local
    - `model.lazy_load` — load weights on first prompt (`true`) or immediately at startup (`false`).
    - `thinking.enabled` / `thinking.stream_reasoning` — toggle Qwen3 `<think>` reasoning and live streaming.
    - `prompt.initial_prompt` — system prompt injected at the start of every request.
-   - `memory.*` — Qdrant endpoint (`http://localhost:6334`), collection, embedding model, and chunking settings.
-   - `tools.*` — enabled tools, command allowlist/blocklist, and scraper limits.
+   - `embedding.*` — local ONNX embedding paths (`model_dir`, `model_file`, `tokenizer_file`, `onnx_runtime_lib`), `dimensions` (`768`), prefixes (`search_query: ` / `search_document: `), and thread count.
+   - `memory.*` — Qdrant endpoint (`http://localhost:6334`), `collection_name`, `vector_size` (must match `embedding.dimensions`), `top_k`, `score_threshold`, and chunking settings.
+   - `tools.*` — enabled tools (`command_tools`, `device_info`, `device_explorer`, etc.), command allowlist/blocklist, and filesystem explorer bounds.
 3. **Validate your config**:
    ```bash
    cargo test config::tests

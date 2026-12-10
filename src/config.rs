@@ -1,6 +1,6 @@
 use std::fmt;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use mistralrs::{RequestBuilder, StopTokens, TextMessageRole};
 use serde::{Deserialize, Serialize};
@@ -43,6 +43,7 @@ pub struct AgentSettings {
     pub sampling: SamplingConfig,
     pub prompt: PromptConfig,
     pub operations: OperationsConfig,
+    pub embedding: EmbeddingConfig,
     pub memory: MemoryConfig,
     pub tools: ToolsConfig,
 }
@@ -132,11 +133,38 @@ pub struct OperationsConfig {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct EmbeddingConfig {
+    pub provider: String,
+    pub model_name: String,
+    pub model_dir: String,
+    pub model_file: String,
+    pub tokenizer_file: String,
+    pub onnx_runtime_lib: String,
+    pub dimensions: usize,
+    pub max_seq_length: usize,
+    pub normalize: bool,
+    pub apply_layer_norm: bool,
+    pub query_prefix: String,
+    pub document_prefix: String,
+    pub intra_threads: usize,
+}
+
+impl EmbeddingConfig {
+    pub fn model_path(&self) -> PathBuf {
+        Path::new(&self.model_dir).join(&self.model_file)
+    }
+
+    pub fn tokenizer_path(&self) -> PathBuf {
+        Path::new(&self.model_dir).join(&self.tokenizer_file)
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct MemoryConfig {
     pub rag_enabled: bool,
     pub qdrant_url: String,
     pub collection_name: String,
-    pub embedding_model: String,
     pub vector_size: u64,
     pub top_k: usize,
     pub score_threshold: f32,
@@ -155,6 +183,24 @@ pub struct ToolsConfig {
     pub command_tools: CommandToolsConfig,
     pub scraper: ScraperConfig,
     pub conversation_loader: ConversationLoaderConfig,
+    pub device_info: DeviceInfoConfig,
+    pub device_explorer: DeviceExplorerConfig,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DeviceInfoConfig {
+    pub enabled: bool,
+    pub top_processes: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DeviceExplorerConfig {
+    pub enabled: bool,
+    pub root_dir: String,
+    pub max_entries: usize,
+    pub max_depth: usize,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -190,7 +236,6 @@ impl AgentSettings {
     pub fn load_from_file<P: AsRef<Path>>(path: P) -> Result<Self, ConfigError> {
         let path_ref = path.as_ref();
         let path_str = path_ref.display().to_string();
-
         let raw = fs::read_to_string(path_ref).map_err(|source| ConfigError::Io {
             path: path_str.clone(),
             source,
@@ -245,7 +290,28 @@ impl AgentSettings {
                 "operations.max_plan_steps must be > 0".into(),
             ));
         }
+        if self.embedding.dimensions == 0 || self.embedding.dimensions > 768 {
+            return Err(ConfigError::Validation(
+                "embedding.dimensions must be between 1 and 768".into(),
+            ));
+        }
+        if self.embedding.max_seq_length == 0 {
+            return Err(ConfigError::Validation(
+                "embedding.max_seq_length must be > 0".into(),
+            ));
+        }
+        if self.embedding.intra_threads == 0 {
+            return Err(ConfigError::Validation(
+                "embedding.intra_threads must be > 0".into(),
+            ));
+        }
         if self.memory.rag_enabled {
+            if self.embedding.dimensions as u64 != self.memory.vector_size {
+                return Err(ConfigError::Validation(format!(
+                    "embedding.dimensions ({}) must match memory.vector_size ({})",
+                    self.embedding.dimensions, self.memory.vector_size
+                )));
+            }
             if self.memory.top_k == 0 {
                 return Err(ConfigError::Validation(
                     "memory.top_k must be > 0 when rag_enabled is true".into(),
@@ -265,9 +331,8 @@ impl AgentSettings {
         Ok(())
     }
 
-    /// Build a `mistralrs::RequestBuilder` pre-populated with system prompt,
-    /// thinking settings, output token limit, and sampling parameters.
-    pub fn build_request(&self, user_prompt: &str) -> RequestBuilder {
+    /// Base `mistralrs::RequestBuilder` pre-populated with thinking and sampling settings.
+    pub fn base_request(&self) -> RequestBuilder {
         let mut req = RequestBuilder::new()
             .enable_thinking(self.thinking.enabled)
             .set_sampler_max_len(self.model.max_output_tokens)
@@ -282,11 +347,35 @@ impl AgentSettings {
             req = req.set_sampler_stop_toks(StopTokens::Seqs(self.sampling.stop_tokens.clone()));
         }
 
-        if !self.prompt.initial_prompt.trim().is_empty() {
-            req = req.add_message(TextMessageRole::System, &self.prompt.initial_prompt);
+        req
+    }
+
+    /// Build a `mistralrs::RequestBuilder` for a full system prompt + message sequence.
+    pub fn build_chat_request(
+        &self,
+        system_prompt: &str,
+        messages: &[(TextMessageRole, String)],
+    ) -> RequestBuilder {
+        let mut req = self.base_request();
+
+        if !system_prompt.trim().is_empty() {
+            req = req.add_message(TextMessageRole::System, system_prompt);
         }
 
-        req.add_message(TextMessageRole::User, user_prompt)
+        for (role, content) in messages {
+            req = req.add_message(role.clone(), content);
+        }
+
+        req
+    }
+
+    /// Build a `mistralrs::RequestBuilder` pre-populated with system prompt,
+    /// thinking settings, output token limit, and sampling parameters.
+    pub fn build_request(&self, user_prompt: &str) -> RequestBuilder {
+        self.build_chat_request(
+            &self.prompt.initial_prompt,
+            &[(TextMessageRole::User, user_prompt.to_string())],
+        )
     }
 }
 
@@ -302,6 +391,11 @@ mod tests {
         assert_eq!(
             settings.prompt.token_budget.total(),
             settings.model.context_window
+        );
+        assert_eq!(settings.embedding.dimensions as u64, settings.memory.vector_size);
+        assert_eq!(
+            settings.embedding.model_path(),
+            Path::new("/home/ahmed/nomic-export/nomic-onnx/model-int8.onnx")
         );
     }
 }

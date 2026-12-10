@@ -1,65 +1,74 @@
-<mxfile host="Electron" pages="3">
+<mxfile host="Electron" pages="4">
   <diagram name="1. Component Overview" id="3jSXRjmDeFXXz53vD37d">
-    <mxGraphModel dx="1488" dy="888" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="600" math="0" shadow="0">
+    <mxGraphModel dx="1704" dy="1065" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1360" pageHeight="620" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="p1-banner" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fontFamily=Helvetica;shadow=1;" value="&lt;b style=&quot;font-size:18px;&quot;&gt;Rust AI Agent — Component Design&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#cbd5e1;&quot;&gt;Core components and rationale behind each architectural choice&lt;/span&gt;" vertex="1">
-          <mxGeometry height="72" width="1120" x="40" y="30" as="geometry" />
+        <mxCell id="p1-banner" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fontFamily=Helvetica;shadow=1;" value="&lt;b style=&quot;font-size:18px;&quot;&gt;Rust AI Agent — Component Design&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#cbd5e1;&quot;&gt;Core local components — LLM, Inference, ONNX Embeddings, Qdrant RAG, and Tools&lt;/span&gt;" vertex="1">
+          <mxGeometry height="72" width="1280" x="40" y="30" as="geometry" />
         </mxCell>
-        <mxCell id="p1-llm-hdr" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;strokeWidth=2;fontFamily=Helvetica;fontSize=14;" value="&lt;b&gt;LLM Model&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px;color:#1d4ed8;&quot;&gt;Qwen 4B (Local)&lt;/span&gt;" vertex="1">
-          <mxGeometry height="64" width="265" x="40" y="155" as="geometry" />
+        <mxCell id="p1-llm-hdr" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;strokeWidth=2;fontFamily=Helvetica;fontSize=14;" value="&lt;b&gt;LLM Model&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px;color:#1d4ed8;&quot;&gt;Qwen3 4B (Q4_K_M GGUF)&lt;/span&gt;" vertex="1">
+          <mxGeometry height="64" width="240" x="40" y="155" as="geometry" />
         </mxCell>
-        <mxCell id="p1-llm-desc" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=12;spacingTop=10;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;" value="&lt;ul style=&quot;margin:0;padding-left:16px;line-height:1.55;&quot;&gt;&lt;li&gt;Runs &lt;b&gt;locally&lt;/b&gt; on-device&lt;/li&gt;&lt;li&gt;&lt;b&gt;Constraint:&lt;/b&gt; all models must be quantized&lt;/li&gt;&lt;li&gt;Lazy-loaded into memory only when needed&lt;/li&gt;&lt;li&gt;Wraps each message in an initial prompt template&lt;/li&gt;&lt;li&gt;Formats and structures model output&lt;/li&gt;&lt;/ul&gt;" vertex="1">
-          <mxGeometry height="260" width="265" x="40" y="275" as="geometry" />
+        <mxCell id="p1-llm-desc" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;spacingTop=10;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;" value="&lt;ul style=&quot;margin:0;padding-left:16px;line-height:1.5;&quot;&gt;&lt;li&gt;Runs &lt;b&gt;locally&lt;/b&gt; on-device&lt;/li&gt;&lt;li&gt;&lt;b&gt;Constraint:&lt;/b&gt; quantized GGUF&lt;/li&gt;&lt;li&gt;Lazy-loaded into RAM on demand&lt;/li&gt;&lt;li&gt;4096-token budget (incl. &lt;b&gt;rag_ctx&lt;/b&gt;)&lt;/li&gt;&lt;li&gt;Structured output &amp;amp; tool plans&lt;/li&gt;&lt;/ul&gt;" vertex="1">
+          <mxGeometry height="285" width="240" x="40" y="275" as="geometry" />
         </mxCell>
         <mxCell id="p1-mistral-hdr" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;strokeWidth=2;fontFamily=Helvetica;fontSize=14;" value="&lt;b&gt;mistral.rs&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px;color:#c2410c;&quot;&gt;Rust Inference Engine&lt;/span&gt;" vertex="1">
-          <mxGeometry height="64" width="265" x="325" y="155" as="geometry" />
+          <mxGeometry height="64" width="240" x="300" y="155" as="geometry" />
         </mxCell>
-        <mxCell id="p1-mistral-desc" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=12;spacingTop=10;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;" value="&lt;ul style=&quot;margin:0;padding-left:16px;line-height:1.55;&quot;&gt;&lt;li&gt;Native &lt;b&gt;Rust&lt;/b&gt; inference engine powering the agent&lt;/li&gt;&lt;li&gt;Strong &lt;b&gt;memory safety&lt;/b&gt; guarantees&lt;/li&gt;&lt;li&gt;Blazing-fast local inference performance&lt;/li&gt;&lt;li&gt;Fine-grained memory management&lt;/li&gt;&lt;/ul&gt;" vertex="1">
-          <mxGeometry height="260" width="265" x="325" y="275" as="geometry" />
+        <mxCell id="p1-mistral-desc" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;spacingTop=10;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;" value="&lt;ul style=&quot;margin:0;padding-left:16px;line-height:1.5;&quot;&gt;&lt;li&gt;Native &lt;b&gt;Rust&lt;/b&gt; inference engine&lt;/li&gt;&lt;li&gt;Memory safety &amp;amp; low overhead&lt;/li&gt;&lt;li&gt;Live token streaming &amp;amp; prefix cache&lt;/li&gt;&lt;li&gt;Configurable thinking &amp;amp; sampling&lt;/li&gt;&lt;/ul&gt;" vertex="1">
+          <mxGeometry height="285" width="240" x="300" y="275" as="geometry" />
         </mxCell>
-        <mxCell id="p1-vectordb-hdr" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;strokeWidth=2;fontFamily=Helvetica;fontSize=14;" value="&lt;b&gt;Vector Database&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px;color:#047857;&quot;&gt;RAG Knowledge Store&lt;/span&gt;" vertex="1">
-          <mxGeometry height="64" width="265" x="610" y="155" as="geometry" />
+        <mxCell id="p1-embed-hdr" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;strokeWidth=2;fontFamily=Helvetica;fontSize=14;" value="&lt;b&gt;Embedding Model&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px;color:#0369a1;&quot;&gt;nomic-embed-text-v1.5 (ONNX)&lt;/span&gt;" vertex="1">
+          <mxGeometry height="64" width="240" x="560" y="155" as="geometry" />
         </mxCell>
-        <mxCell id="p1-vectordb-desc" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=12;spacingTop=10;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;" value="&lt;ul style=&quot;margin:0;padding-left:16px;line-height:1.55;&quot;&gt;&lt;li&gt;Any vector DB with a native &lt;b&gt;Rust client&lt;/b&gt;&lt;/li&gt;&lt;li&gt;Supplies relevant external context to the LLM&lt;/li&gt;&lt;li&gt;Serves as the foundation for the &lt;b&gt;RAG&lt;/b&gt; pipeline&lt;/li&gt;&lt;/ul&gt;" vertex="1">
-          <mxGeometry height="260" width="265" x="610" y="275" as="geometry" />
+        <mxCell id="p1-embed-desc" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;spacingTop=10;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;" value="&lt;ul style=&quot;margin:0;padding-left:16px;line-height:1.5;&quot;&gt;&lt;li&gt;Local &lt;b&gt;model-int8.onnx&lt;/b&gt; (132 MB)&lt;/li&gt;&lt;li&gt;Runs via &lt;b&gt;ort 2.0&lt;/b&gt; + &lt;b&gt;tokenizers&lt;/b&gt;&lt;/li&gt;&lt;li&gt;Produces &lt;b&gt;768-dim&lt;/b&gt; L2 vectors&lt;/li&gt;&lt;li&gt;Uses &lt;b&gt;search_query:&lt;/b&gt; &amp;amp; &lt;b&gt;search_document:&lt;/b&gt; prefixes&lt;/li&gt;&lt;li&gt;Feeds &lt;b&gt;E_Q&lt;/b&gt; &amp;amp; chunks to Qdrant&lt;/li&gt;&lt;/ul&gt;" vertex="1">
+          <mxGeometry height="285" width="240" x="560" y="275" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-vectordb-hdr" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;strokeWidth=2;fontFamily=Helvetica;fontSize=14;" value="&lt;b&gt;Vector Database&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px;color:#047857;&quot;&gt;Qdrant (RAG Memory)&lt;/span&gt;" vertex="1">
+          <mxGeometry height="64" width="240" x="820" y="155" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-vectordb-desc" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;spacingTop=10;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;" value="&lt;ul style=&quot;margin:0;padding-left:16px;line-height:1.5;&quot;&gt;&lt;li&gt;Native Rust &lt;b&gt;qdrant-client&lt;/b&gt; (gRPC)&lt;/li&gt;&lt;li&gt;Stores &lt;b&gt;768-dim&lt;/b&gt; Cosine vectors&lt;/li&gt;&lt;li&gt;Retrieves top-k (&lt;b&gt;k=5, ≥0.65&lt;/b&gt;)&lt;/li&gt;&lt;li&gt;Supplies &lt;b&gt;rag_ctx&lt;/b&gt; (≤1024 tok)&lt;/li&gt;&lt;li&gt;Persists long-term memory facts&lt;/li&gt;&lt;/ul&gt;" vertex="1">
+          <mxGeometry height="285" width="240" x="820" y="275" as="geometry" />
         </mxCell>
         <mxCell id="p1-tools-hdr" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;strokeWidth=2;fontFamily=Helvetica;fontSize=14;" value="&lt;b&gt;Tools&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px;color:#6d28d9;&quot;&gt;Shared Execution Trait&lt;/span&gt;" vertex="1">
-          <mxGeometry height="64" width="265" x="895" y="155" as="geometry" />
+          <mxGeometry height="64" width="240" x="1080" y="155" as="geometry" />
         </mxCell>
-        <mxCell id="p1-tools-desc" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=12;spacingTop=10;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;" value="&lt;ul style=&quot;margin:0;padding-left:16px;line-height:1.55;&quot;&gt;&lt;li&gt;General interface / &lt;b&gt;Rust trait&lt;/b&gt; for agent actions&lt;/li&gt;&lt;li&gt;Implemented and shared across LLM inference calls&lt;/li&gt;&lt;li&gt;Enables the agent to execute external tasks&lt;/li&gt;&lt;/ul&gt;" vertex="1">
-          <mxGeometry height="260" width="265" x="895" y="275" as="geometry" />
+        <mxCell id="p1-tools-desc" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;spacingTop=10;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;" value="&lt;ul style=&quot;margin:0;padding-left:16px;line-height:1.5;&quot;&gt;&lt;li&gt;Common &lt;b&gt;AiTool&lt;/b&gt; Rust trait&lt;/li&gt;&lt;li&gt;Shared across inference turns&lt;/li&gt;&lt;li&gt;Executes shell, scraping &amp;amp; history&lt;/li&gt;&lt;li&gt;Outputs can be indexed into RAG&lt;/li&gt;&lt;/ul&gt;" vertex="1">
+          <mxGeometry height="285" width="240" x="1080" y="275" as="geometry" />
         </mxCell>
         <mxCell id="p1-edge-top-1" edge="1" parent="1" source="p1-banner" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="p1-llm-hdr" value="">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="600" y="128" />
-              <mxPoint x="173" y="128" />
+              <mxPoint x="680" y="128" />
+              <mxPoint x="160" y="128" />
             </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="p1-edge-top-2" edge="1" parent="1" source="p1-banner" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="p1-mistral-hdr" value="">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="600" y="128" />
-              <mxPoint x="458" y="128" />
+              <mxPoint x="680" y="128" />
+              <mxPoint x="420" y="128" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="p1-edge-top-3" edge="1" parent="1" source="p1-banner" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="p1-vectordb-hdr" value="">
+        <mxCell id="p1-edge-top-3" edge="1" parent="1" source="p1-banner" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="p1-embed-hdr" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-edge-top-4" edge="1" parent="1" source="p1-banner" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="p1-vectordb-hdr" value="">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="600" y="128" />
-              <mxPoint x="743" y="128" />
+              <mxPoint x="680" y="128" />
+              <mxPoint x="940" y="128" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="p1-edge-top-4" edge="1" parent="1" source="p1-banner" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="p1-tools-hdr" value="">
+        <mxCell id="p1-edge-top-5" edge="1" parent="1" source="p1-banner" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;endFill=1;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="p1-tools-hdr" value="">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="600" y="128" />
-              <mxPoint x="1028" y="128" />
+              <mxPoint x="680" y="128" />
+              <mxPoint x="1200" y="128" />
             </Array>
           </mxGeometry>
         </mxCell>
@@ -69,152 +78,245 @@
         <mxCell id="p1-edge-col-2" edge="1" parent="1" source="p1-mistral-hdr" style="endArrow=classic;endFill=1;html=1;rounded=0;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="p1-mistral-desc" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="p1-edge-col-3" edge="1" parent="1" source="p1-vectordb-hdr" style="endArrow=classic;endFill=1;html=1;rounded=0;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="p1-vectordb-desc" value="">
+        <mxCell id="p1-edge-col-3" edge="1" parent="1" source="p1-embed-hdr" style="endArrow=classic;endFill=1;html=1;rounded=0;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="p1-embed-desc" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="p1-edge-col-4" edge="1" parent="1" source="p1-tools-hdr" style="endArrow=classic;endFill=1;html=1;rounded=0;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="p1-tools-desc" value="">
+        <mxCell id="p1-edge-col-4" edge="1" parent="1" source="p1-vectordb-hdr" style="endArrow=classic;endFill=1;html=1;rounded=0;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="p1-vectordb-desc" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-edge-col-5" edge="1" parent="1" source="p1-tools-hdr" style="endArrow=classic;endFill=1;html=1;rounded=0;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="p1-tools-desc" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-edge-embed-vdb" edge="1" parent="1" source="p1-embed-hdr" style="endArrow=classic;endFill=1;html=1;rounded=0;dashed=1;dashPattern=5 3;strokeWidth=1.5;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="p1-vectordb-hdr" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
   </diagram>
   <diagram id="2aqjE55RcYmnoQzF_G9O" name="2. System Structure">
-    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="1410" pageHeight="950" math="0" shadow="0">
+    <mxGraphModel dx="1414" dy="884" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1820" pageHeight="960" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="p2-banner" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fontFamily=Helvetica;shadow=1;" value="&lt;b style=&quot;font-size:17px;&quot;&gt;Rust AI Agent — Class &amp;amp; Trait Structure&lt;/b&gt;" vertex="1">
-          <mxGeometry height="55" width="1330" x="40" y="20" as="geometry" />
+        <mxCell id="p2-banner" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fontFamily=Helvetica;shadow=1;" value="&lt;b style=&quot;font-size:17px;&quot;&gt;Rust AI Agent — Class &amp;amp; Trait Structure (Inference + RAG/Embedding + Tooling)&lt;/b&gt;" vertex="1">
+          <mxGeometry height="55" width="1740" x="40" y="20" as="geometry" />
         </mxCell>
         <mxCell id="p2-grp-core" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;strokeWidth=1.5;dashed=1;dashPattern=6 4;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fontStyle=1;fontFamily=Helvetica;fontSize=12;container=0;" value="Agent Core" vertex="1">
-          <mxGeometry height="205" width="580" x="415" y="95" as="geometry" />
+          <mxGeometry height="222" width="600" x="610" y="95" as="geometry" />
         </mxCell>
         <mxCell id="p2-grp-inference" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;strokeWidth=1.5;dashed=1;dashPattern=6 4;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fontStyle=1;fontFamily=Helvetica;fontSize=12;container=0;" value="Inference Layer" vertex="1">
-          <mxGeometry height="510" width="490" x="40" y="355" as="geometry" />
+          <mxGeometry height="520" width="440" x="40" y="365" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-grp-rag" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;strokeWidth=1.5;dashed=1;dashPattern=6 4;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fontStyle=1;fontFamily=Helvetica;fontSize=12;container=0;" value="RAG &amp; Embedding Layer" vertex="1">
+          <mxGeometry height="520" width="540" x="510" y="365" as="geometry" />
         </mxCell>
         <mxCell id="p2-grp-tools" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;strokeWidth=1.5;dashed=1;dashPattern=6 4;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fontStyle=1;fontFamily=Helvetica;fontSize=12;container=0;" value="Tooling Layer" vertex="1">
-          <mxGeometry height="510" width="810" x="560" y="355" as="geometry" />
+          <mxGeometry height="520" width="700" x="1080" y="365" as="geometry" />
         </mxCell>
         <mxCell id="p2-agent-interface" parent="1" style="swimlane;fontStyle=0;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=42;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;rounded=1;arcSize=8;swimlaneFillColor=#ffffff;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;shadow=1;" value="&lt;i style=&quot;font-size:11px;color:#6d28d9;&quot;&gt;&amp;lt;&amp;lt;Interface&amp;gt;&amp;gt;&lt;/i&gt;&lt;br&gt;&lt;b&gt;AgentInterface&lt;/b&gt;" vertex="1">
-          <mxGeometry height="148" width="520" x="445" y="135" as="geometry" />
+          <mxGeometry height="172" width="540" x="640" y="132" as="geometry" />
         </mxCell>
-        <mxCell id="p2-agent-f1" parent="p2-agent-interface" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;" value="- tool_factory: ToolFactory" vertex="1">
-          <mxGeometry height="24" width="520" y="42" as="geometry" />
+        <mxCell id="p2-agent-f1" parent="p2-agent-interface" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;" value="- inference_engine: InferenceEngine" vertex="1">
+          <mxGeometry height="24" width="540" y="42" as="geometry" />
         </mxCell>
-        <mxCell id="p2-agent-f2" parent="p2-agent-interface" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;" value="- inference_engine: InferenceEngine" vertex="1">
-          <mxGeometry height="24" width="520" y="66" as="geometry" />
+        <mxCell id="p2-agent-f2" parent="p2-agent-interface" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;" value="- rag_pipeline: RagPipeline" vertex="1">
+          <mxGeometry height="24" width="540" y="66" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-agent-f3" parent="p2-agent-interface" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;" value="- tool_factory: ToolFactory" vertex="1">
+          <mxGeometry height="24" width="540" y="90" as="geometry" />
         </mxCell>
         <mxCell id="p2-agent-div" parent="p2-agent-interface" style="line;strokeWidth=1;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;labelPerimeter=1;" value="" vertex="1">
-          <mxGeometry height="8" width="520" y="90" as="geometry" />
+          <mxGeometry height="8" width="540" y="114" as="geometry" />
         </mxCell>
         <mxCell id="p2-agent-m1" parent="p2-agent-interface" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;" value="+ process_input(data: HashMap&amp;lt;String, Object&amp;gt;): HashMap&amp;lt;String, Object&amp;gt;" vertex="1">
-          <mxGeometry height="25" width="520" y="98" as="geometry" />
+          <mxGeometry height="25" width="540" y="122" as="geometry" />
         </mxCell>
         <mxCell id="p2-agent-m2" parent="p2-agent-interface" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;" value="- execute_plans(data: HashMap&amp;lt;String, Object&amp;gt;): HashMap&amp;lt;String, Object&amp;gt;" vertex="1">
-          <mxGeometry height="25" width="520" y="123" as="geometry" />
+          <mxGeometry height="25" width="540" y="147" as="geometry" />
         </mxCell>
         <mxCell id="p2-inference-engine" parent="1" style="swimlane;fontStyle=0;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=42;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;rounded=1;arcSize=8;swimlaneFillColor=#ffffff;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;shadow=1;" value="&lt;i style=&quot;font-size:11px;color:#c2410c;&quot;&gt;&amp;lt;&amp;lt;Interface&amp;gt;&amp;gt;&lt;/i&gt;&lt;br&gt;&lt;b&gt;InferenceEngine&lt;/b&gt;" vertex="1">
-          <mxGeometry height="148" width="450" x="60" y="405" as="geometry" />
+          <mxGeometry height="148" width="400" x="60" y="405" as="geometry" />
         </mxCell>
-        <mxCell id="p2-inf-f1" parent="p2-inference-engine" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;" value="- model_path: String" vertex="1">
-          <mxGeometry height="24" width="450" y="42" as="geometry" />
+        <mxCell id="p2-inf-f1" parent="p2-inference-engine" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;" value="- model_path: String" vertex="1">
+          <mxGeometry height="24" width="400" y="42" as="geometry" />
         </mxCell>
-        <mxCell id="p2-inf-f2" parent="p2-inference-engine" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;" value="- model_instance: Model" vertex="1">
-          <mxGeometry height="24" width="450" y="66" as="geometry" />
+        <mxCell id="p2-inf-f2" parent="p2-inference-engine" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;" value="- model_instance: Option&amp;lt;Model&amp;gt;" vertex="1">
+          <mxGeometry height="24" width="400" y="66" as="geometry" />
         </mxCell>
         <mxCell id="p2-inf-div" parent="p2-inference-engine" style="line;strokeWidth=1;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;labelPerimeter=1;" value="" vertex="1">
-          <mxGeometry height="8" width="450" y="90" as="geometry" />
+          <mxGeometry height="8" width="400" y="90" as="geometry" />
         </mxCell>
-        <mxCell id="p2-inf-m1" parent="p2-inference-engine" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;" value="+ load_model(): Result&amp;lt;bool, Err&amp;gt;" vertex="1">
-          <mxGeometry height="25" width="450" y="98" as="geometry" />
+        <mxCell id="p2-inf-m1" parent="p2-inference-engine" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;" value="+ load_model(): Result&amp;lt;bool, Err&amp;gt;" vertex="1">
+          <mxGeometry height="25" width="400" y="98" as="geometry" />
         </mxCell>
-        <mxCell id="p2-inf-m2" parent="p2-inference-engine" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;" value="+ infer(data: HashMap&amp;lt;String, Object&amp;gt;): HashMap&amp;lt;String, Object&amp;gt;" vertex="1">
-          <mxGeometry height="25" width="450" y="123" as="geometry" />
+        <mxCell id="p2-inf-m2" parent="p2-inference-engine" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;" value="+ infer(data: RequestBuilder): Result&amp;lt;BoxStream&amp;lt;Response&amp;gt;, Err&amp;gt;" vertex="1">
+          <mxGeometry height="25" width="400" y="123" as="geometry" />
         </mxCell>
         <mxCell id="p2-mistral-engine" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=32;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;rounded=1;arcSize=8;swimlaneFillColor=#ffffff;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;shadow=1;" value="MistralEngine" vertex="1">
-          <mxGeometry height="88" width="450" x="60" y="675" as="geometry" />
+          <mxGeometry height="88" width="400" x="60" y="750" as="geometry" />
         </mxCell>
-        <mxCell id="p2-mistral-m1" parent="p2-mistral-engine" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;" value="+ load_model(): Result&amp;lt;bool, Err&amp;gt;" vertex="1">
-          <mxGeometry height="28" width="450" y="32" as="geometry" />
+        <mxCell id="p2-mistral-m1" parent="p2-mistral-engine" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;" value="+ load_model(): Result&amp;lt;bool, Err&amp;gt;  (Qwen3-4B GGUF)" vertex="1">
+          <mxGeometry height="28" width="400" y="32" as="geometry" />
         </mxCell>
-        <mxCell id="p2-mistral-m2" parent="p2-mistral-engine" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;" value="+ infer(data: HashMap&amp;lt;String, Object&amp;gt;): HashMap&amp;lt;String, Object&amp;gt;" vertex="1">
-          <mxGeometry height="28" width="450" y="60" as="geometry" />
+        <mxCell id="p2-mistral-m2" parent="p2-mistral-engine" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;" value="+ infer(data: RequestBuilder): Result&amp;lt;BoxStream&amp;lt;Response&amp;gt;, Err&amp;gt;" vertex="1">
+          <mxGeometry height="28" width="400" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-rag-pipeline" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;rounded=1;arcSize=8;swimlaneFillColor=#ffffff;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;shadow=1;" value="RagPipeline" vertex="1">
+          <mxGeometry height="98" width="400" x="580" y="405" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-rag-f1" parent="p2-rag-pipeline" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;" value="- embedder: EmbeddingEngine" vertex="1">
+          <mxGeometry height="20" width="400" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-rag-f2" parent="p2-rag-pipeline" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;" value="- vector_store: VectorStore" vertex="1">
+          <mxGeometry height="20" width="400" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-rag-div" parent="p2-rag-pipeline" style="line;strokeWidth=1;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;labelPerimeter=1;" value="" vertex="1">
+          <mxGeometry height="6" width="400" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-rag-m1" parent="p2-rag-pipeline" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;" value="+ retrieve(query): Vec&amp;lt;Chunk&amp;gt;  |  + ingest(doc): usize" vertex="1">
+          <mxGeometry height="22" width="400" y="76" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-embed-trait" parent="1" style="swimlane;fontStyle=0;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=38;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;rounded=1;arcSize=8;swimlaneFillColor=#ffffff;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;shadow=1;" value="&lt;i style=&quot;font-size:10px;color:#0369a1;&quot;&gt;&amp;lt;&amp;lt;Interface&amp;gt;&amp;gt;&lt;/i&gt;&lt;br&gt;&lt;b&gt;EmbeddingEngine&lt;/b&gt;" vertex="1">
+          <mxGeometry height="92" width="235" x="530" y="560" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-et-m1" parent="p2-embed-trait" style="text;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;" value="+ embed_query(&amp;amp;str): Vec&amp;lt;f32&amp;gt;" vertex="1">
+          <mxGeometry height="27" width="235" y="38" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-et-m2" parent="p2-embed-trait" style="text;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;" value="+ embed_document(&amp;amp;str): Vec&amp;lt;f32&amp;gt;" vertex="1">
+          <mxGeometry height="27" width="235" y="65" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-vector-trait" parent="1" style="swimlane;fontStyle=0;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=38;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;rounded=1;arcSize=8;swimlaneFillColor=#ffffff;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;shadow=1;" value="&lt;i style=&quot;font-size:10px;color:#047857;&quot;&gt;&amp;lt;&amp;lt;Interface&amp;gt;&amp;gt;&lt;/i&gt;&lt;br&gt;&lt;b&gt;VectorStore&lt;/b&gt;" vertex="1">
+          <mxGeometry height="92" width="235" x="795" y="560" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-vt-m1" parent="p2-vector-trait" style="text;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;" value="+ upsert(chunks): Result" vertex="1">
+          <mxGeometry height="27" width="235" y="38" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-vt-m2" parent="p2-vector-trait" style="text;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;" value="+ search(vec, k, min): Vec&amp;lt;Chunk&amp;gt;" vertex="1">
+          <mxGeometry height="27" width="235" y="65" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-nomic-embed" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;rounded=1;arcSize=8;swimlaneFillColor=#ffffff;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;shadow=1;" value="NomicOnnxEmbedder" vertex="1">
+          <mxGeometry height="88" width="235" x="530" y="750" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-ne-f1" parent="p2-nomic-embed" style="text;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;" value="- ort::Session (model-int8.onnx)" vertex="1">
+          <mxGeometry height="29" width="235" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-ne-f2" parent="p2-nomic-embed" style="text;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;" value="- Tokenizer · 768-dim L2" vertex="1">
+          <mxGeometry height="29" width="235" y="59" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-qdrant-store" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;rounded=1;arcSize=8;swimlaneFillColor=#ffffff;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;shadow=1;" value="QdrantStore" vertex="1">
+          <mxGeometry height="88" width="235" x="795" y="750" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-qs-f1" parent="p2-qdrant-store" style="text;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;" value="- qdrant_client (localhost:6334)" vertex="1">
+          <mxGeometry height="29" width="235" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-qs-f2" parent="p2-qdrant-store" style="text;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;" value="- agent_knowledge (Cosine)" vertex="1">
+          <mxGeometry height="29" width="235" y="59" as="geometry" />
         </mxCell>
         <mxCell id="p2-tool-factory" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=32;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;rounded=1;arcSize=8;swimlaneFillColor=#ffffff;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;shadow=1;" value="ToolFactory" vertex="1">
-          <mxGeometry height="96" width="350" x="790" y="405" as="geometry" />
+          <mxGeometry height="96" width="330" x="1265" y="405" as="geometry" />
         </mxCell>
         <mxCell id="p2-tf-f1" parent="p2-tool-factory" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;" value="- all_tools: Vec&amp;lt;AiTool&amp;gt;" vertex="1">
-          <mxGeometry height="26" width="350" y="32" as="geometry" />
+          <mxGeometry height="26" width="330" y="32" as="geometry" />
         </mxCell>
         <mxCell id="p2-tf-div" parent="p2-tool-factory" style="line;strokeWidth=1;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;labelPerimeter=1;" value="" vertex="1">
-          <mxGeometry height="8" width="350" y="58" as="geometry" />
+          <mxGeometry height="8" width="330" y="58" as="geometry" />
         </mxCell>
         <mxCell id="p2-tf-m1" parent="p2-tool-factory" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;" value="+ init_tool(tool_keyword: String): AiTool" vertex="1">
-          <mxGeometry height="30" width="350" y="66" as="geometry" />
+          <mxGeometry height="30" width="330" y="66" as="geometry" />
         </mxCell>
         <mxCell id="p2-ai-tool" parent="1" style="swimlane;fontStyle=0;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=42;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;rounded=1;arcSize=8;swimlaneFillColor=#ffffff;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;shadow=1;" value="&lt;i style=&quot;font-size:11px;color:#1d4ed8;&quot;&gt;&amp;lt;&amp;lt;Interface&amp;gt;&amp;gt;&lt;/i&gt;&lt;br&gt;&lt;b&gt;AiTool&lt;/b&gt;" vertex="1">
-          <mxGeometry height="96" width="300" x="815" y="565" as="geometry" />
+          <mxGeometry height="96" width="290" x="1285" y="560" as="geometry" />
         </mxCell>
         <mxCell id="p2-aitool-m1" parent="p2-ai-tool" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;" value="+ schema(): String" vertex="1">
-          <mxGeometry height="27" width="300" y="42" as="geometry" />
+          <mxGeometry height="27" width="290" y="42" as="geometry" />
         </mxCell>
         <mxCell id="p2-aitool-m2" parent="p2-ai-tool" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;" value="+ execute(params: String): String" vertex="1">
-          <mxGeometry height="27" width="300" y="69" as="geometry" />
+          <mxGeometry height="27" width="290" y="69" as="geometry" />
         </mxCell>
-        <mxCell id="p2-tool-conv" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=32;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;rounded=1;arcSize=8;swimlaneFillColor=#ffffff;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;shadow=1;" value="ConversationLoader" vertex="1">
-          <mxGeometry height="88" width="244" x="579" y="750" as="geometry" />
+        <mxCell id="p2-tool-conv" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=32;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;rounded=1;arcSize=8;swimlaneFillColor=#ffffff;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;shadow=1;" value="ConversationLoader" vertex="1">
+          <mxGeometry height="88" width="210" x="1100" y="750" as="geometry" />
         </mxCell>
-        <mxCell id="p2-conv-m1" parent="p2-tool-conv" style="text;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;" value="+ schema(): String" vertex="1">
-          <mxGeometry height="28" width="244" y="32" as="geometry" />
+        <mxCell id="p2-conv-m1" parent="p2-tool-conv" style="text;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;" value="+ schema(): String" vertex="1">
+          <mxGeometry height="28" width="210" y="32" as="geometry" />
         </mxCell>
-        <mxCell id="p2-conv-m2" parent="p2-tool-conv" style="text;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;" value="+ execute(params: String): String" vertex="1">
-          <mxGeometry height="28" width="244" y="60" as="geometry" />
+        <mxCell id="p2-conv-m2" parent="p2-tool-conv" style="text;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;" value="+ execute(params: String): String" vertex="1">
+          <mxGeometry height="28" width="210" y="60" as="geometry" />
         </mxCell>
-        <mxCell id="p2-tool-cmd" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=32;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;rounded=1;arcSize=8;swimlaneFillColor=#ffffff;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;shadow=1;" value="CommandTools" vertex="1">
-          <mxGeometry height="88" width="244" x="843" y="750" as="geometry" />
+        <mxCell id="p2-tool-cmd" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=32;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;rounded=1;arcSize=8;swimlaneFillColor=#ffffff;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;shadow=1;" value="CommandTools" vertex="1">
+          <mxGeometry height="88" width="210" x="1325" y="750" as="geometry" />
         </mxCell>
-        <mxCell id="p2-cmd-m1" parent="p2-tool-cmd" style="text;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;" value="+ schema(): String" vertex="1">
-          <mxGeometry height="28" width="244" y="32" as="geometry" />
+        <mxCell id="p2-cmd-m1" parent="p2-tool-cmd" style="text;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;" value="+ schema(): String" vertex="1">
+          <mxGeometry height="28" width="210" y="32" as="geometry" />
         </mxCell>
-        <mxCell id="p2-cmd-m2" parent="p2-tool-cmd" style="text;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;" value="+ execute(params: String): String" vertex="1">
-          <mxGeometry height="28" width="244" y="60" as="geometry" />
+        <mxCell id="p2-cmd-m2" parent="p2-tool-cmd" style="text;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;" value="+ execute(params: String): String" vertex="1">
+          <mxGeometry height="28" width="210" y="60" as="geometry" />
         </mxCell>
-        <mxCell id="p2-tool-scraper" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=32;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;rounded=1;arcSize=8;swimlaneFillColor=#ffffff;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;shadow=1;" value="Scraper" vertex="1">
-          <mxGeometry height="88" width="244" x="1107" y="750" as="geometry" />
+        <mxCell id="p2-tool-scraper" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=32;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;rounded=1;arcSize=8;swimlaneFillColor=#ffffff;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;shadow=1;" value="Scraper" vertex="1">
+          <mxGeometry height="88" width="210" x="1550" y="750" as="geometry" />
         </mxCell>
-        <mxCell id="p2-scraper-m1" parent="p2-tool-scraper" style="text;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;" value="+ schema(): String" vertex="1">
-          <mxGeometry height="28" width="244" y="32" as="geometry" />
+        <mxCell id="p2-scraper-m1" parent="p2-tool-scraper" style="text;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;" value="+ schema(): String" vertex="1">
+          <mxGeometry height="28" width="210" y="32" as="geometry" />
         </mxCell>
-        <mxCell id="p2-scraper-m2" parent="p2-tool-scraper" style="text;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;" value="+ execute(params: String): String" vertex="1">
-          <mxGeometry height="28" width="244" y="60" as="geometry" />
+        <mxCell id="p2-scraper-m2" parent="p2-tool-scraper" style="text;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;" value="+ execute(params: String): String" vertex="1">
+          <mxGeometry height="28" width="210" y="60" as="geometry" />
         </mxCell>
-        <mxCell id="p2-edge-agent-inf" edge="1" parent="1" source="p2-agent-interface" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;startArrow=diamondThin;startFill=1;startSize=14;endArrow=open;endSize=10;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;fontColor=#334155;labelBackgroundColor=#ffffff;exitX=0.25;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="p2-inference-engine" value="-inference_engine [1]">
+        <mxCell id="p2-edge-agent-inf" edge="1" parent="1" source="p2-agent-interface" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;startArrow=diamondThin;startFill=1;startSize=14;endArrow=open;endSize=10;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;fontColor=#334155;labelBackgroundColor=#ffffff;exitX=0.2;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="p2-inference-engine" value="-inference_engine [1]">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="575" y="328" />
-              <mxPoint x="285" y="328" />
+              <mxPoint x="748" y="338" />
+              <mxPoint x="260" y="338" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="p2-edge-agent-tf" edge="1" parent="1" source="p2-agent-interface" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;startArrow=diamondThin;startFill=1;startSize=14;endArrow=open;endSize=10;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;fontColor=#334155;labelBackgroundColor=#ffffff;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="p2-tool-factory" value="-tool_factory [1]">
+        <mxCell id="p2-edge-agent-rag" edge="1" parent="1" source="p2-agent-interface" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;startArrow=diamondThin;startFill=1;startSize=14;endArrow=open;endSize=10;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;fontColor=#065f46;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="p2-rag-pipeline" value="-rag_pipeline [1]">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="835" y="328" />
-              <mxPoint x="965" y="328" />
+              <mxPoint x="910" y="338" />
+              <mxPoint x="780" y="338" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="p2-edge-tf-tool" edge="1" parent="1" source="p2-tool-factory" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=diamondThin;startFill=1;startSize=14;endArrow=open;endSize=10;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;fontColor=#0369a1;labelBackgroundColor=#eff6ff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="p2-ai-tool" value="1 : n">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="p2-edge-agent-tf" edge="1" parent="1" source="p2-agent-interface" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;startArrow=diamondThin;startFill=1;startSize=14;endArrow=open;endSize=10;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;fontColor=#334155;labelBackgroundColor=#ffffff;exitX=0.8;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="p2-tool-factory" value="-tool_factory [1]">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1072" y="338" />
+              <mxPoint x="1430" y="338" />
+            </Array>
+          </mxGeometry>
         </mxCell>
         <mxCell id="p2-edge-mistral-inf" edge="1" parent="1" source="p2-mistral-engine" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;dashed=1;dashPattern=6 4;endFill=0;endSize=12;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;fontColor=#c2410c;labelBackgroundColor=#fff7ed;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="p2-inference-engine" value="implements">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-edge-rag-embed" edge="1" parent="1" source="p2-rag-pipeline" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;startArrow=diamondThin;startFill=1;startSize=12;endArrow=open;endSize=9;strokeWidth=1.5;fontFamily=Helvetica;fontSize=10;fontColor=#0369a1;labelBackgroundColor=#ecfdf5;exitX=0.25;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="p2-embed-trait" value="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="680" y="530" />
+              <mxPoint x="648" y="530" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p2-edge-rag-vector" edge="1" parent="1" source="p2-rag-pipeline" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;startArrow=diamondThin;startFill=1;startSize=12;endArrow=open;endSize=9;strokeWidth=1.5;fontFamily=Helvetica;fontSize=10;fontColor=#047857;labelBackgroundColor=#ecfdf5;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="p2-vector-trait" value="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="880" y="530" />
+              <mxPoint x="913" y="530" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p2-edge-nomic-embed" edge="1" parent="1" source="p2-nomic-embed" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;dashed=1;dashPattern=6 4;endFill=0;endSize=12;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;fontColor=#0369a1;labelBackgroundColor=#ecfdf5;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="p2-embed-trait" value="implements">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-edge-qdrant-vec" edge="1" parent="1" source="p2-qdrant-store" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;dashed=1;dashPattern=6 4;endFill=0;endSize=12;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;fontColor=#047857;labelBackgroundColor=#ecfdf5;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="p2-vector-trait" value="implements">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-edge-tf-tool" edge="1" parent="1" source="p2-tool-factory" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=diamondThin;startFill=1;startSize=14;endArrow=open;endSize=10;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;fontColor=#0369a1;labelBackgroundColor=#eff6ff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="p2-ai-tool" value="1 : n">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="p2-edge-conv-tool" edge="1" parent="1" source="p2-tool-conv" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;dashed=1;dashPattern=6 4;endFill=0;endSize=12;strokeWidth=1.5;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="p2-ai-tool" value="">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="701" y="710" />
-              <mxPoint x="965" y="710" />
+              <mxPoint x="1205" y="706" />
+              <mxPoint x="1430" y="706" />
             </Array>
           </mxGeometry>
         </mxCell>
@@ -226,19 +328,19 @@
         <mxCell id="p2-edge-scraper-tool" edge="1" parent="1" source="p2-tool-scraper" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;dashed=1;dashPattern=6 4;endFill=0;endSize=12;strokeWidth=1.5;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="p2-ai-tool" value="">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="1229" y="710" />
-              <mxPoint x="965" y="710" />
+              <mxPoint x="1655" y="706" />
+              <mxPoint x="1430" y="706" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="p2-legend" parent="1" style="rounded=1;arcSize=15;whiteSpace=wrap;html=1;strokeWidth=1;fontFamily=Helvetica;fontSize=11;align=center;verticalAlign=middle;" value="&lt;b&gt;UML Legend:&lt;/b&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;◆━━▶ Composition / Owns&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;|&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;┄┄▷ Implements Trait / Interface&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;|&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;+ Public&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;- Private" vertex="1">
-          <mxGeometry height="36" width="1330" x="40" y="885" as="geometry" />
+        <mxCell id="p2-legend" parent="1" style="rounded=1;arcSize=15;whiteSpace=wrap;html=1;strokeWidth=1;fontFamily=Helvetica;fontSize=11;align=center;verticalAlign=middle;" value="&lt;b&gt;UML Legend:&lt;/b&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;◆━━▶ Composition / Owns&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;|&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;┄┄▷ Implements Trait / Interface&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;|&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;+ Public&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;- Private&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;|&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;See Tab 4 for full RAG &amp;amp; Embedding flows" vertex="1">
+          <mxGeometry height="36" width="1740" x="40" y="905" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
   </diagram>
   <diagram id="2DFpzow6SA3QvzwbvWg9" name="3. Prompt Pipeline">
-    <mxGraphModel dx="7442" dy="4653" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1340" pageHeight="1350" math="0" shadow="0">
+    <mxGraphModel dx="1704" dy="1065" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1340" pageHeight="1350" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -260,8 +362,8 @@
         <mxCell id="p3-start" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;strokeWidth=2;fontFamily=Helvetica;fontSize=13;fontStyle=1;shadow=1;" value="User Enters Prompt" vertex="1">
           <mxGeometry height="48" width="280" x="360" y="122" as="geometry" />
         </mxCell>
-        <mxCell id="p3-embed" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;shadow=1;" value="&lt;b&gt;Query Embedding&lt;/b&gt;&lt;br&gt;Embed user query → store in &lt;b&gt;E_Q&lt;/b&gt;" vertex="1">
-          <mxGeometry height="54" width="340" x="330" y="198" as="geometry" />
+        <mxCell id="p3-embed" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;shadow=1;" value="&lt;b&gt;Query Embedding (NomicOnnxEmbedder)&lt;/b&gt;&lt;br&gt;Prepend &quot;search_query: &quot; → model-int8.onnx (768-dim L2) → &lt;b&gt;E_Q&lt;/b&gt;" vertex="1">
+          <mxGeometry height="54" width="440" x="280" y="198" as="geometry" />
         </mxCell>
         <mxCell id="p3-has-conv" parent="1" style="rhombus;whiteSpace=wrap;html=1;strokeWidth=2;fontFamily=Helvetica;fontSize=12;shadow=1;" value="&lt;b&gt;Existing&lt;br&gt;conversation?&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px;&quot;&gt;(user_has_conversation)&lt;/span&gt;" vertex="1">
           <mxGeometry height="86" width="260" x="370" y="282" as="geometry" />
@@ -275,8 +377,11 @@
         <mxCell id="p3-s1-note" parent="1" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=14;strokeWidth=1;fontFamily=Helvetica;fontSize=11;align=left;spacingLeft=10;spacingRight=10;" value="&lt;b&gt;Design Note:&lt;/b&gt;&lt;br&gt;Both branches merge into VectorDB retrieval so existing chats still benefit from &lt;b&gt;E_Q&lt;/b&gt; RAG lookup." vertex="1">
           <mxGeometry height="74" width="265" x="1010" y="288" as="geometry" />
         </mxCell>
-        <mxCell id="p3-rag" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;shadow=1;" value="&lt;b&gt;VectorDB RAG Retrieval&lt;/b&gt;&lt;br&gt;Search VectorDB with &lt;b&gt;E_Q&lt;/b&gt; → top-k context (&lt;b&gt;rag_ctx&lt;/b&gt;)" vertex="1">
-          <mxGeometry height="52" width="380" x="310" y="476" as="geometry" />
+        <mxCell id="p3-rag" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;shadow=1;" value="&lt;b&gt;Qdrant RAG Retrieval (QdrantStore)&lt;/b&gt;&lt;br&gt;Search &lt;b&gt;agent_knowledge&lt;/b&gt; w/ &lt;b&gt;E_Q&lt;/b&gt; (top_k=5, score ≥ 0.65) → &lt;b&gt;rag_ctx&lt;/b&gt;" vertex="1">
+          <mxGeometry height="52" width="480" x="260" y="476" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-rag-budget-note" parent="1" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=14;strokeWidth=1;fontFamily=Helvetica;fontSize=11;align=left;spacingLeft=10;spacingRight=10;" value="&lt;b&gt;RAG &amp;amp; Token Budget (4096 total):&lt;/b&gt;&lt;br&gt;• System + Tools: 768 tok&lt;br&gt;• Summary (&lt;b&gt;uhc&lt;/b&gt;): 512 tok&lt;br&gt;• &lt;b&gt;rag_ctx&lt;/b&gt;: ≤ 1024 tok (skipped if disabled / 0 hits)&lt;br&gt;• User + Observations: 1280 tok · Output: 512 tok" vertex="1">
+          <mxGeometry height="120" width="440" x="820" y="484" as="geometry" />
         </mxCell>
         <mxCell id="p3-build-prompt" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;shadow=1;" value="&lt;b&gt;Assemble Model Prompt&lt;/b&gt;&lt;br&gt;System Prompt + &lt;b&gt;AiTool::schema()&lt;/b&gt; + &lt;b&gt;uhc&lt;/b&gt; + &lt;b&gt;rag_ctx&lt;/b&gt; + User Query" vertex="1">
           <mxGeometry height="56" width="520" x="240" y="556" as="geometry" />
@@ -305,8 +410,11 @@
         <mxCell id="p3-format-out" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;shadow=1;" value="&lt;b&gt;Format Final Output&lt;/b&gt;&lt;br&gt;Clean &amp;amp; structure response for the user" vertex="1">
           <mxGeometry height="54" width="390" x="305" y="1075" as="geometry" />
         </mxCell>
-        <mxCell id="p3-persist" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;shadow=1;" value="&lt;b&gt;Persist &amp;amp; Summarize Memory&lt;/b&gt;&lt;br&gt;Update summary (&lt;b&gt;uhc&lt;/b&gt;), save history &amp;amp; upsert key facts to VectorDB" vertex="1">
+        <mxCell id="p3-persist" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;shadow=1;" value="&lt;b&gt;Persist &amp;amp; Summarize Memory (RAG Write-Back)&lt;/b&gt;&lt;br&gt;Update summary (&lt;b&gt;uhc&lt;/b&gt;), save history &amp;amp; embed key facts for &lt;b&gt;Qdrant&lt;/b&gt;" vertex="1">
           <mxGeometry height="56" width="470" x="265" y="1160" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-rag-writeback" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;strokeWidth=1.5;dashed=1;fontFamily=Helvetica;fontSize=11;shadow=1;spacing=8;" value="&lt;b&gt;RAG Feedback Loop (Tab 4 · Pipeline A)&lt;/b&gt;&lt;br&gt;Chunk (800/120) → &quot;search_document: &quot; → &lt;b&gt;NomicOnnxEmbedder&lt;/b&gt;&lt;br&gt;→ Upsert 768-dim vector to &lt;b&gt;Qdrant (agent_knowledge)&lt;/b&gt;" vertex="1">
+          <mxGeometry height="68" width="440" x="820" y="1154" as="geometry" />
         </mxCell>
         <mxCell id="p3-end" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;strokeWidth=2;fontFamily=Helvetica;fontSize=13;fontStyle=1;shadow=1;" value="Return Response to User" vertex="1">
           <mxGeometry height="48" width="280" x="360" y="1248" as="geometry" />
@@ -385,6 +493,195 @@
         </mxCell>
         <mxCell id="p3-e-persist-end" edge="1" parent="1" source="p3-persist" style="endArrow=classic;endFill=1;html=1;rounded=0;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="p3-end" value="">
           <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-e-persist-rag" edge="1" parent="1" source="p3-persist" style="endArrow=classic;endFill=1;html=1;rounded=0;dashed=1;dashPattern=5 3;strokeWidth=1.5;fontFamily=Helvetica;fontSize=10;fontStyle=1;labelBackgroundColor=#f5f3ff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="p3-rag-writeback" value="upsert">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="p4-rag-embedding-layer" name="4. RAG &amp; Embedding Layer">
+    <mxGraphModel dx="982" dy="614" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1420" pageHeight="1170" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p4-banner" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fontFamily=Helvetica;shadow=1;" value="&lt;b style=&quot;font-size:17px;&quot;&gt;Rust AI Agent — RAG &amp;amp; Local ONNX Embedding Layer&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px;color:#cbd5e1;&quot;&gt;nomic-embed-text-v1.5 (model-int8.onnx via ort 2.0 + tokenizers) · Qdrant VectorDB (768-dim Cosine) · Ingestion &amp;amp; Retrieval&lt;/span&gt;" vertex="1">
+          <mxGeometry height="58" width="1340" x="40" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-grp-orch" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;strokeWidth=1.5;dashed=1;dashPattern=6 4;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fontStyle=1;fontFamily=Helvetica;fontSize=12;container=0;" value="RAG Orchestrator" vertex="1">
+          <mxGeometry height="196" width="600" x="410" y="96" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-grp-embed" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;strokeWidth=1.5;dashed=1;dashPattern=6 4;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fontStyle=1;fontFamily=Helvetica;fontSize=12;container=0;" value="Embedding Layer (Local ONNX)" vertex="1">
+          <mxGeometry height="336" width="650" x="40" y="328" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-grp-vector" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;strokeWidth=1.5;dashed=1;dashPattern=6 4;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fontStyle=1;fontFamily=Helvetica;fontSize=12;container=0;" value="Vector Store Layer (Qdrant)" vertex="1">
+          <mxGeometry height="336" width="650" x="730" y="328" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-grp-ingest" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;strokeWidth=1.5;dashed=1;dashPattern=6 4;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fontStyle=1;fontFamily=Helvetica;fontSize=12;container=0;" value="Pipeline A · Knowledge Ingestion (Documents &amp; Conversation Facts → Qdrant)" vertex="1">
+          <mxGeometry height="190" width="1340" x="40" y="684" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-grp-retrieve" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;strokeWidth=1.5;dashed=1;dashPattern=6 4;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fontStyle=1;fontFamily=Helvetica;fontSize=12;container=0;" value="Pipeline B · Online RAG Retrieval (User Prompt → E_Q → rag_ctx for Qwen3-4B)" vertex="1">
+          <mxGeometry height="190" width="1340" x="40" y="894" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-rag-pipeline" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=32;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;rounded=1;arcSize=8;swimlaneFillColor=#ffffff;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;shadow=1;" value="RagPipeline" vertex="1">
+          <mxGeometry height="150" width="540" x="440" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-rag-f1" parent="p4-rag-pipeline" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;" value="- embedder: Box&amp;lt;dyn EmbeddingEngine&amp;gt;" vertex="1">
+          <mxGeometry height="22" width="540" y="32" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-rag-f2" parent="p4-rag-pipeline" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;" value="- vector_store: Box&amp;lt;dyn VectorStore&amp;gt;" vertex="1">
+          <mxGeometry height="22" width="540" y="54" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-rag-f3" parent="p4-rag-pipeline" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;" value="- config: MemoryConfig" vertex="1">
+          <mxGeometry height="22" width="540" y="76" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-rag-div" parent="p4-rag-pipeline" style="line;strokeWidth=1;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;labelPerimeter=1;" value="" vertex="1">
+          <mxGeometry height="8" width="540" y="98" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-rag-m1" parent="p4-rag-pipeline" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;" value="+ ingest_document(text: &amp;amp;str, meta: Metadata): Result&amp;lt;usize, Err&amp;gt;" vertex="1">
+          <mxGeometry height="22" width="540" y="106" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-rag-m2" parent="p4-rag-pipeline" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;" value="+ retrieve(query: &amp;amp;str): Result&amp;lt;Vec&amp;lt;RetrievedChunk&amp;gt;, Err&amp;gt;" vertex="1">
+          <mxGeometry height="22" width="540" y="128" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-embed-trait" parent="1" style="swimlane;fontStyle=0;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;rounded=1;arcSize=8;swimlaneFillColor=#ffffff;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;shadow=1;" value="&lt;i style=&quot;font-size:11px;color:#1d4ed8;&quot;&gt;&amp;lt;&amp;lt;Interface&amp;gt;&amp;gt;&lt;/i&gt;&lt;br&gt;&lt;b&gt;EmbeddingEngine&lt;/b&gt;" vertex="1">
+          <mxGeometry height="112" width="600" x="65" y="360" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-et-m1" parent="p4-embed-trait" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;" value="+ embed_query(&amp;amp;self, text: &amp;amp;str): Result&amp;lt;Vec&amp;lt;f32&amp;gt;, Err&amp;gt;" vertex="1">
+          <mxGeometry height="24" width="600" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-et-m2" parent="p4-embed-trait" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;" value="+ embed_document(&amp;amp;self, text: &amp;amp;str): Result&amp;lt;Vec&amp;lt;f32&amp;gt;, Err&amp;gt;" vertex="1">
+          <mxGeometry height="24" width="600" y="64" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-et-m3" parent="p4-embed-trait" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;" value="+ dimensions(&amp;amp;self): usize" vertex="1">
+          <mxGeometry height="24" width="600" y="88" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-nomic-embedder" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;rounded=1;arcSize=8;swimlaneFillColor=#ffffff;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;shadow=1;" value="NomicOnnxEmbedder" vertex="1">
+          <mxGeometry height="126" width="600" x="65" y="522" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-ne-f1" parent="p4-nomic-embedder" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;" value="- session: ort::Session (model-int8.onnx via libonnxruntime.so)" vertex="1">
+          <mxGeometry height="22" width="600" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-ne-f2" parent="p4-nomic-embedder" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;" value="- tokenizer: tokenizers::Tokenizer (tokenizer.json) | - config: EmbeddingConfig" vertex="1">
+          <mxGeometry height="22" width="600" y="52" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-ne-div" parent="p4-nomic-embedder" style="line;strokeWidth=1;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;labelPerimeter=1;" value="" vertex="1">
+          <mxGeometry height="8" width="600" y="74" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-ne-m1" parent="p4-nomic-embedder" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;" value="+ from_config(cfg: &amp;amp;EmbeddingConfig): Result&amp;lt;Self, Err&amp;gt;" vertex="1">
+          <mxGeometry height="22" width="600" y="82" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-ne-m2" parent="p4-nomic-embedder" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;" value="- pool_and_normalize(hidden: &amp;amp;[f32], mask: &amp;amp;[i64]): Vec&amp;lt;f32&amp;gt;" vertex="1">
+          <mxGeometry height="22" width="600" y="104" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-vector-trait" parent="1" style="swimlane;fontStyle=0;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;rounded=1;arcSize=8;swimlaneFillColor=#ffffff;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;shadow=1;" value="&lt;i style=&quot;font-size:11px;color:#047857;&quot;&gt;&amp;lt;&amp;lt;Interface&amp;gt;&amp;gt;&lt;/i&gt;&lt;br&gt;&lt;b&gt;VectorStore&lt;/b&gt;" vertex="1">
+          <mxGeometry height="112" width="600" x="755" y="360" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-vt-m1" parent="p4-vector-trait" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;" value="+ ensure_collection(&amp;amp;self, name: &amp;amp;str, dim: u64): Result&amp;lt;(), Err&amp;gt;" vertex="1">
+          <mxGeometry height="24" width="600" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-vt-m2" parent="p4-vector-trait" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;" value="+ upsert(&amp;amp;self, chunks: Vec&amp;lt;EmbeddedChunk&amp;gt;): Result&amp;lt;(), Err&amp;gt;" vertex="1">
+          <mxGeometry height="24" width="600" y="64" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-vt-m3" parent="p4-vector-trait" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;" value="+ search(&amp;amp;self, vec: Vec&amp;lt;f32&amp;gt;, top_k: usize, min_score: f32): Result&amp;lt;Vec&amp;lt;RetrievedChunk&amp;gt;, Err&amp;gt;" vertex="1">
+          <mxGeometry height="24" width="600" y="88" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-qdrant-store" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;rounded=1;arcSize=8;swimlaneFillColor=#ffffff;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;shadow=1;" value="QdrantStore" vertex="1">
+          <mxGeometry height="126" width="600" x="755" y="522" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-qs-f1" parent="p4-qdrant-store" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;" value="- client: qdrant_client::Qdrant (gRPC http://localhost:6334)" vertex="1">
+          <mxGeometry height="22" width="600" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-qs-f2" parent="p4-qdrant-store" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;" value="- collection: String (&quot;agent_knowledge&quot; · Cosine · 768 dims)" vertex="1">
+          <mxGeometry height="22" width="600" y="52" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-qs-div" parent="p4-qdrant-store" style="line;strokeWidth=1;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;labelPerimeter=1;" value="" vertex="1">
+          <mxGeometry height="8" width="600" y="74" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-qs-m1" parent="p4-qdrant-store" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;" value="+ from_config(cfg: &amp;amp;MemoryConfig): Result&amp;lt;Self, Err&amp;gt;" vertex="1">
+          <mxGeometry height="22" width="600" y="82" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-qs-m2" parent="p4-qdrant-store" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;" value="+ delete_by_source(&amp;amp;self, source_id: &amp;amp;str): Result&amp;lt;(), Err&amp;gt;" vertex="1">
+          <mxGeometry height="22" width="600" y="104" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-e-rag-embed" edge="1" parent="1" source="p4-rag-pipeline" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;startArrow=diamondThin;startFill=1;startSize=14;endArrow=open;endSize=10;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;fontColor=#334155;labelBackgroundColor=#ffffff;exitX=0.25;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="p4-embed-trait" value="-embedder [1]">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="575" y="308" />
+              <mxPoint x="365" y="308" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p4-e-rag-vector" edge="1" parent="1" source="p4-rag-pipeline" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;startArrow=diamondThin;startFill=1;startSize=14;endArrow=open;endSize=10;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;fontColor=#334155;labelBackgroundColor=#ffffff;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="p4-vector-trait" value="-vector_store [1]">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="845" y="308" />
+              <mxPoint x="1055" y="308" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p4-e-nomic-impl" edge="1" parent="1" source="p4-nomic-embedder" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;dashed=1;dashPattern=6 4;endFill=0;endSize=12;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;fontColor=#1d4ed8;labelBackgroundColor=#eff6ff;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="p4-embed-trait" value="implements">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-e-qdrant-impl" edge="1" parent="1" source="p4-qdrant-store" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;dashed=1;dashPattern=6 4;endFill=0;endSize=12;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;fontColor=#047857;labelBackgroundColor=#ecfdf5;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="p4-vector-trait" value="implements">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-ing-1" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;shadow=1;spacing=8;" value="&lt;b style=&quot;color:#9a3412;&quot;&gt;1. Chunk Text&lt;/b&gt;&lt;br&gt;Split docs / memory notes&lt;br&gt;&lt;b&gt;800 chars&lt;/b&gt; · &lt;b&gt;120 overlap&lt;/b&gt;&lt;br&gt;&lt;i style=&quot;color:#64748b;&quot;&gt;Attach source &amp;amp; timestamp&lt;/i&gt;" vertex="1">
+          <mxGeometry height="126" width="228" x="68" y="726" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-ing-2" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;shadow=1;spacing=8;" value="&lt;b style=&quot;color:#9a3412;&quot;&gt;2. Prefix &amp;amp; Tokenize&lt;/b&gt;&lt;br&gt;Prepend &lt;b&gt;&quot;search_document: &quot;&lt;/b&gt;&lt;br&gt;&lt;b&gt;tokenizer.json&lt;/b&gt; (max 512)&lt;br&gt;&lt;i style=&quot;color:#64748b;&quot;&gt;→ input_ids, attention_mask (i64)&lt;/i&gt;" vertex="1">
+          <mxGeometry height="126" width="228" x="332" y="726" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-ing-3" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;shadow=1;spacing=8;" value="&lt;b style=&quot;color:#9a3412;&quot;&gt;3. ONNX Inference&lt;/b&gt;&lt;br&gt;&lt;b&gt;model-int8.onnx&lt;/b&gt; (132 MB)&lt;br&gt;via &lt;b&gt;ort 2.0&lt;/b&gt; (4 CPU threads)&lt;br&gt;&lt;i style=&quot;color:#64748b;&quot;&gt;→ last_hidden_state [1, seq, 768]&lt;/i&gt;" vertex="1">
+          <mxGeometry height="126" width="228" x="596" y="726" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-ing-4" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;shadow=1;spacing=8;" value="&lt;b style=&quot;color:#9a3412;&quot;&gt;4. Pool &amp;amp; Normalize&lt;/b&gt;&lt;br&gt;Masked Mean Pooling&lt;br&gt;→ LayerNorm → L2 Norm&lt;br&gt;&lt;i style=&quot;color:#64748b;&quot;&gt;→ Vec&amp;lt;f32&amp;gt;[768] (or Matryoshka)&lt;/i&gt;" vertex="1">
+          <mxGeometry height="126" width="228" x="860" y="726" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-ing-5" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;shadow=1;spacing=8;" value="&lt;b&gt;5. Upsert to Qdrant&lt;/b&gt;&lt;br&gt;Collection: &lt;b&gt;agent_knowledge&lt;/b&gt;&lt;br&gt;Cosine · 768 dims&lt;br&gt;&lt;i style=&quot;color:#047857;&quot;&gt;Payload: text, source, conv_id&lt;/i&gt;" vertex="1">
+          <mxGeometry height="126" width="228" x="1124" y="726" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-e-ing-12" edge="1" parent="1" source="p4-ing-1" style="endArrow=classic;endFill=1;html=1;rounded=0;strokeWidth=1.5;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="p4-ing-2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-e-ing-23" edge="1" parent="1" source="p4-ing-2" style="endArrow=classic;endFill=1;html=1;rounded=0;strokeWidth=1.5;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="p4-ing-3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-e-ing-34" edge="1" parent="1" source="p4-ing-3" style="endArrow=classic;endFill=1;html=1;rounded=0;strokeWidth=1.5;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="p4-ing-4" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-e-ing-45" edge="1" parent="1" source="p4-ing-4" style="endArrow=classic;endFill=1;html=1;rounded=0;strokeWidth=1.5;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="p4-ing-5" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-ret-1" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;shadow=1;spacing=8;" value="&lt;b style=&quot;color:#0369a1;&quot;&gt;1. Incoming Query&lt;/b&gt;&lt;br&gt;Raw user prompt from&lt;br&gt;&lt;b&gt;AgentInterface&lt;/b&gt;&lt;br&gt;&lt;i style=&quot;color:#64748b;&quot;&gt;(Stage 1 of Prompt Pipeline)&lt;/i&gt;" vertex="1">
+          <mxGeometry height="126" width="228" x="68" y="936" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-ret-2" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;shadow=1;spacing=8;" value="&lt;b style=&quot;color:#0369a1;&quot;&gt;2. Prefix &amp;amp; Tokenize&lt;/b&gt;&lt;br&gt;Prepend &lt;b&gt;&quot;search_query: &quot;&lt;/b&gt;&lt;br&gt;&lt;b&gt;tokenizer.json&lt;/b&gt; (max 512)&lt;br&gt;&lt;i style=&quot;color:#64748b;&quot;&gt;→ input_ids, attention_mask (i64)&lt;/i&gt;" vertex="1">
+          <mxGeometry height="126" width="228" x="332" y="936" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-ret-3" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;shadow=1;spacing=8;" value="&lt;b&gt;3. ONNX Embed (E_Q)&lt;/b&gt;&lt;br&gt;&lt;b&gt;model-int8.onnx&lt;/b&gt; → Mean Pool&lt;br&gt;→ LayerNorm → L2 Norm&lt;br&gt;&lt;i style=&quot;color:#1d4ed8;&quot;&gt;→ E_Q: Vec&amp;lt;f32&amp;gt;[768]&lt;/i&gt;" vertex="1">
+          <mxGeometry height="126" width="228" x="596" y="936" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-ret-4" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;shadow=1;spacing=8;" value="&lt;b&gt;4. Qdrant Search&lt;/b&gt;&lt;br&gt;Query &lt;b&gt;agent_knowledge&lt;/b&gt;&lt;br&gt;&lt;b&gt;top_k: 5&lt;/b&gt; · &lt;b&gt;score &amp;gt;= 0.65&lt;/b&gt;&lt;br&gt;&lt;i style=&quot;color:#047857;&quot;&gt;Cosine similarity ranking&lt;/i&gt;" vertex="1">
+          <mxGeometry height="126" width="228" x="860" y="936" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-ret-5" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;shadow=1;spacing=8;" value="&lt;b&gt;5. Context Packing&lt;/b&gt;&lt;br&gt;Fit chunks into budget&lt;br&gt;&lt;b&gt;rag_context &amp;lt;= 1024 tokens&lt;/b&gt;&lt;br&gt;&lt;i style=&quot;color:#6d28d9;&quot;&gt;→ Feed rag_ctx to Prompt Assembly&lt;/i&gt;" vertex="1">
+          <mxGeometry height="126" width="228" x="1124" y="936" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-e-ret-12" edge="1" parent="1" source="p4-ret-1" style="endArrow=classic;endFill=1;html=1;rounded=0;strokeWidth=1.5;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="p4-ret-2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-e-ret-23" edge="1" parent="1" source="p4-ret-2" style="endArrow=classic;endFill=1;html=1;rounded=0;strokeWidth=1.5;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="p4-ret-3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-e-ret-34" edge="1" parent="1" source="p4-ret-3" style="endArrow=classic;endFill=1;html=1;rounded=0;strokeWidth=1.5;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="p4-ret-4" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-e-ret-45" edge="1" parent="1" source="p4-ret-4" style="endArrow=classic;endFill=1;html=1;rounded=0;strokeWidth=1.5;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="p4-ret-5" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-footer" parent="1" style="rounded=1;arcSize=15;whiteSpace=wrap;html=1;strokeWidth=1;fontFamily=Helvetica;fontSize=11;align=center;verticalAlign=middle;" value="&lt;b&gt;Config Sync (agent_settings.json):&lt;/b&gt;&amp;nbsp;&amp;nbsp;Model: nomic-embed-text-v1.5 (model-int8.onnx, 132 MB)&amp;nbsp;&amp;nbsp;|&amp;nbsp;&amp;nbsp;Runtime: ort 2.0 + libonnxruntime.so 1.31&amp;nbsp;&amp;nbsp;|&amp;nbsp;&amp;nbsp;Vector Size: 768 (Cosine)&amp;nbsp;&amp;nbsp;|&amp;nbsp;&amp;nbsp;Qdrant: localhost:6334" vertex="1">
+          <mxGeometry height="40" width="1340" x="40" y="1104" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>

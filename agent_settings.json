@@ -11,16 +11,16 @@
       "Qwen3-4B-Q4_K_M.gguf"
     ],
     "quantization": "Q4_K_M",
-    "force_cpu": false,
-    "lazy_load": true,
+    "force_cpu": true,
+    "lazy_load": false,
     "with_logging": false,
     "context_window": 4096,
-    "max_output_tokens": 512,
+    "max_output_tokens": 1024,
     "prefix_cache_n": 16
   },
   "thinking": {
     "enabled": false,
-    "stream_reasoning": true,
+    "stream_reasoning": false,
     "max_thinking_tokens": 256
   },
   "sampling": {
@@ -41,8 +41,8 @@
       "system_and_tools": 768,
       "conversation_summary": 512,
       "rag_context": 1024,
-      "user_and_observations": 1280,
-      "reserved_output": 512
+      "user_and_observations": 768,
+      "reserved_output": 1024
     }
   },
   "operations": {
@@ -52,12 +52,26 @@
     "max_tool_output_chars": 4000,
     "require_confirmation_for_commands": true
   },
+  "embedding": {
+    "provider": "onnx_local",
+    "model_name": "nomic-embed-text-v1.5",
+    "model_dir": "/home/ahmed/nomic-export/nomic-onnx",
+    "model_file": "model-int8.onnx",
+    "tokenizer_file": "tokenizer.json",
+    "onnx_runtime_lib": "/home/ahmed/nomic-export/libonnxruntime.so",
+    "dimensions": 768,
+    "max_seq_length": 512,
+    "normalize": true,
+    "apply_layer_norm": true,
+    "query_prefix": "search_query: ",
+    "document_prefix": "search_document: ",
+    "intra_threads": 4
+  },
   "memory": {
     "rag_enabled": true,
     "qdrant_url": "http://localhost:6334",
     "collection_name": "agent_knowledge",
-    "embedding_model": "BAAI/bge-small-en-v1.5",
-    "vector_size": 384,
+    "vector_size": 768,
     "top_k": 5,
     "score_threshold": 0.65,
     "chunk_size_chars": 800,
@@ -71,7 +85,9 @@
     "enabled": [
       "conversation_loader",
       "command_tools",
-      "scraper"
+      "scraper",
+      "device_info",
+      "device_explorer"
     ],
     "command_tools": {
       "enabled": true,
@@ -102,6 +118,16 @@
     "conversation_loader": {
       "enabled": true,
       "max_loaded_messages": 20
+    },
+    "device_info": {
+      "enabled": true,
+      "top_processes": 10
+    },
+    "device_explorer": {
+      "enabled": true,
+      "root_dir": "/",
+      "max_entries": 100,
+      "max_depth": 4
     }
   }
 }

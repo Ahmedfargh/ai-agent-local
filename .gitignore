@@ -1,0 +1,5 @@
+/target
+/qdrant_storage
+/data
+.$*.drawio.bkp
+.$*.drawio.dtmp
