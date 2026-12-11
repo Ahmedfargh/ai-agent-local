@@ -12,7 +12,7 @@ A local-first AI agent written in **Rust**, powered by quantized GGUF models via
 - **SOLID Agent Core & Parallel Tool Loop** — `AgentCore` implements `AgentInterface`, orchestrating `AGENT.md` role instructions, date-aware turns, streaming inference (`[TTFT]` timing), parallel `join_all` tool execution, and enforced `tool_timeout_secs` timeouts.
 - **Built-in Tools (24 async `AiTool` modules via `ToolFactory`)**:
   - **System, Diagnostics & Hardware**: `device_info` (OS, motherboard, CPU, RAM/swap, disks, network, sensors, GPUs, top processes), `device_diagnose` (`health`, `disk_usage`, `battery`, `services`, `logs`, `ports`), `device_explorer` (bounded list/stat/read/find), `process_tool` (find process / `/proc/<pid>` / `journalctl -u` / `systemctl` units), `package_tool` (read-only `pacman` / `dpkg` package & cache inspector), `net_diag` (DNS, TCP port latency, `ping`, Wi-Fi via `nmcli`, local/public IP), `notify_tool` (`notify-send`), `command_tools` (allowlisted shell execution), `clipboard_tool` (system clipboard read/write).
-  - **Web, Browser & HTTP**: `web_search` (Bing RSS / Google News RSS / DuckDuckGo fallback), `scraper` (HTML `<main>`/`<article>` extraction + HTML-to-text), `browser_tool` (headless Chrome DOM dump & interactive CDP WebSocket `goto`/`snapshot`/`click`/`type`/`eval`), `http_request` (GET/POST/PUT/DELETE JSON client).
+  - **Web, Browser & HTTP**: `web_search` (concurrent meta-search across DuckDuckGo Lite, Bing RSS, Google News RSS, Wikipedia, and DDG Instant Answer), `scraper` (HTML `<main>`/`<article>` extraction + HTML-to-text), `browser_tool` (headless Chrome DOM dump & interactive CDP WebSocket `goto`/`snapshot`/`click`/`type`/`eval`), `http_request` (GET/POST/PUT/DELETE JSON client).
   - **Knowledge, Tasks & Memory**: `rag_ingest` (index local files/directories or text into Qdrant), `memory_note` (save/recall long-term facts in Qdrant), `conversation_loader` (list/load saved sessions), `todo_tool` (persistent SQLite todo list & key-value store via `sqlite3`).
   - **Developer, Files & Utilities**: `file_editor` (scoped write/patch inside `working_dir`), `code_search` (regex search across files), `git_tool` (read-only `status`, `diff`, `log`, `branch`), `cargo_tool` (`check`, `test`, `clippy`, `fmt`), `pdf_reader` (`pdftotext` / `pdfinfo`), `archive_tool` (list/extract/create `.zip` & `.tar.gz` with zip-slip checks), `datetime_calc` (local/UTC time, safe math parser, date diffs).
 - **Declarative Prompt & Typed JSON Config** — Agent role and tool rules live in [`AGENT.md`](./AGENT.md); runtime settings are validated in [`agent_settings.json`](./agent_settings.json).
@@ -77,7 +77,7 @@ rust-ai/
         ├── rag_ingest_tool.rs                  # Index files/text into Qdrant RAG
         ├── scraper_tool.rs                     # Web page <main> fetch & HTML-to-text extractor
         ├── todo_sqlite_tool.rs                 # Persistent SQLite todo list & KV store
-        └── web_search_tool.rs                  # Bing RSS / Google News RSS / DuckDuckGo search
+        └── web_search_tool.rs                  # Concurrent meta-search (DDG Lite, Bing, Google News, Wikipedia)
 ```
 
 ---

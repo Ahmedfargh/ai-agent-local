@@ -1,8 +1,10 @@
+use std::collections::HashMap;
 use std::time::Duration;
 
 use reqwest::Client;
 use scraper::{Html, Selector};
 use serde::Deserialize;
+use serde_json::Value;
 
 use crate::config::ScraperConfig;
 use crate::tools::interface::{clamp_output, AiTool, ToolFuture};
@@ -20,7 +22,15 @@ struct SearchParams {
 }
 
 fn default_limit() -> usize {
-    5
+    6
+}
+
+#[derive(Debug, Clone)]
+struct SearchHit {
+    engine: &'static str,
+    title: String,
+    url: String,
+    snippet: String,
 }
 
 impl WebSearchTool {
@@ -41,14 +51,14 @@ impl AiTool for WebSearchTool {
     }
 
     fn schema(&self) -> String {
-        "web_search(query: string, limit?: number) — search the web and return top titles, real URLs, and snippets".to_string()
+        "web_search(query: string, limit?: number) — meta-search across DuckDuckGo, Bing, Google News, and Wikipedia concurrently; returns deduplicated titles, URLs, and snippets".to_string()
     }
 
     fn execute<'a>(&'a self, params: &'a str) -> ToolFuture<'a> {
         Box::pin(async move {
             let (query, limit) = match serde_json::from_str::<SearchParams>(params) {
-                Ok(p) => (p.query, p.limit.clamp(1, 10)),
-                Err(_) => (params.trim().to_string(), 5),
+                Ok(p) => (p.query, p.limit.clamp(1, 15)),
+                Err(_) => (params.trim().to_string(), 6),
             };
             let query = query.trim();
             if query.is_empty() {
@@ -57,64 +67,196 @@ impl AiTool for WebSearchTool {
 
             let clean_query = query.replace('\'', "");
             let encoded = encode_component(&clean_query);
+            let per_engine = limit.clamp(3, 6);
 
-            // Primary: Bing RSS search feed (structured XML, clean direct URLs, no JS/captcha gate).
-            let bing_url =
-                format!("https://www.bing.com/search?q={encoded}&format=rss&mkt=en-US&setlang=en");
-            if let Ok(resp) = self.client.get(&bing_url).send().await {
-                if resp.status().is_success() {
-                    if let Ok(xml) = resp.text().await {
-                        let results = parse_rss_items(&xml, limit);
-                        if !results.is_empty() {
-                            return Ok(clamp_output(&results.join("\n\n"), self.max_chars));
-                        }
-                    }
-                }
-            }
-
-            // Secondary fallback: Google News RSS (great for recent events, sports, news).
-            let gnews_url = format!(
-                "https://news.google.com/rss/search?q={encoded}&hl=en-US&gl=US&ceid=US:en"
+            let (ddg, bing, gnews, wiki, ddg_ia) = tokio::join!(
+                self.fetch_ddg_lite(&encoded, per_engine),
+                self.fetch_bing_rss(&encoded, per_engine),
+                self.fetch_gnews_rss(&encoded, per_engine),
+                self.fetch_wikipedia(&encoded, 3),
+                self.fetch_ddg_instant(&encoded),
             );
-            if let Ok(resp) = self.client.get(&gnews_url).send().await {
-                if resp.status().is_success() {
-                    if let Ok(xml) = resp.text().await {
-                        let results = parse_rss_items(&xml, limit);
-                        if !results.is_empty() {
-                            return Ok(clamp_output(&results.join("\n\n"), self.max_chars));
-                        }
+            let all_batches = [ddg, bing, gnews, wiki, ddg_ia];
+            let mut merged_inputs = Vec::new();
+            let mut engine_counts = Vec::new();
+
+            for (name, hits) in [
+                ("DDG", &all_batches[0]),
+                ("Bing", &all_batches[1]),
+                ("GNews", &all_batches[2]),
+                ("Wiki", &all_batches[3]),
+                ("DDG-IA", &all_batches[4]),
+            ] {
+                if !hits.is_empty() {
+                    engine_counts.push(format!("{name}:{}", hits.len()));
+                }
+            }
+
+            // Interleave round-robin across engines before deduplicating so all engines stay represented.
+            let max_len = all_batches.iter().map(|b| b.len()).max().unwrap_or(0);
+            for i in 0..max_len {
+                for batch in &all_batches {
+                    if let Some(hit) = batch.get(i) {
+                        merged_inputs.push(hit.clone());
                     }
                 }
             }
 
-            // Tertiary fallback: DuckDuckGo HTML with real URL unwrapping.
-            let ddg_url = format!("https://html.duckduckgo.com/html/?q={encoded}");
-            let html = self
-                .client
-                .get(&ddg_url)
-                .send()
-                .await
-                .map_err(|e| format!("Search request failed: {e}"))?
-                .text()
-                .await
-                .map_err(|e| format!("Failed reading search response: {e}"))?;
-
-            let results = parse_ddg_html(&html, limit);
-            if results.is_empty() {
-                if html.contains("anomaly") || html.contains("challenge") {
-                    return Err(
-                        "Search engines blocked automated HTML search; try scraper or browser_tool on a direct site URL.".into(),
-                    );
-                }
-                return Ok("No search results found.".to_string());
+            let merged = merge_and_dedup(merged_inputs, limit);
+            if merged.is_empty() {
+                return Err(
+                    "All search engines returned 0 results or blocked automated requests.".into(),
+                );
             }
 
-            Ok(clamp_output(&results.join("\n\n"), self.max_chars))
+            let formatted: Vec<String> = merged
+                .into_iter()
+                .enumerate()
+                .map(|(idx, (engines, hit))| {
+                    let snip = if hit.snippet.is_empty() {
+                        String::new()
+                    } else {
+                        format!("\n   {}", hit.snippet)
+                    };
+                    format!(
+                        "{}. [{}] {}\n   URL: {}{}",
+                        idx + 1,
+                        engines.join(", "),
+                        hit.title,
+                        hit.url,
+                        snip
+                    )
+                })
+                .collect();
+
+            let header = format!("Engines: {}", engine_counts.join(" | "));
+            let body = format!("{header}\n\n{}", formatted.join("\n\n"));
+            Ok(clamp_output(&body, self.max_chars))
         })
     }
 }
 
-fn parse_rss_items(xml: &str, limit: usize) -> Vec<String> {
+impl WebSearchTool {
+    async fn fetch_ddg_lite(&self, encoded_query: &str, limit: usize) -> Vec<SearchHit> {
+        let url = format!("https://lite.duckduckgo.com/lite/?q={encoded_query}");
+        let Ok(resp) = self.client.get(&url).send().await else {
+            return Vec::new();
+        };
+        if !resp.status().is_success() {
+            return Vec::new();
+        }
+        let Ok(html) = resp.text().await else {
+            return Vec::new();
+        };
+        parse_ddg_lite(&html, limit)
+    }
+
+    async fn fetch_bing_rss(&self, encoded_query: &str, limit: usize) -> Vec<SearchHit> {
+        let url =
+            format!("https://www.bing.com/search?q={encoded_query}&format=rss&mkt=en-US&setlang=en");
+        let Ok(resp) = self.client.get(&url).send().await else {
+            return Vec::new();
+        };
+        if !resp.status().is_success() {
+            return Vec::new();
+        }
+        let Ok(xml) = resp.text().await else {
+            return Vec::new();
+        };
+        parse_rss_items(&xml, "Bing", limit)
+    }
+
+    async fn fetch_gnews_rss(&self, encoded_query: &str, limit: usize) -> Vec<SearchHit> {
+        let url = format!(
+            "https://news.google.com/rss/search?q={encoded_query}&hl=en-US&gl=US&ceid=US:en"
+        );
+        let Ok(resp) = self.client.get(&url).send().await else {
+            return Vec::new();
+        };
+        if !resp.status().is_success() {
+            return Vec::new();
+        }
+        let Ok(xml) = resp.text().await else {
+            return Vec::new();
+        };
+        parse_rss_items(&xml, "GNews", limit)
+    }
+
+    async fn fetch_wikipedia(&self, encoded_query: &str, limit: usize) -> Vec<SearchHit> {
+        let url = format!(
+            "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch={encoded_query}&format=json&srlimit={limit}"
+        );
+        let Ok(resp) = self.client.get(&url).send().await else {
+            return Vec::new();
+        };
+        if !resp.status().is_success() {
+            return Vec::new();
+        }
+        let Ok(body) = resp.text().await else {
+            return Vec::new();
+        };
+        parse_wikipedia_json(&body, limit)
+    }
+
+    async fn fetch_ddg_instant(&self, encoded_query: &str) -> Vec<SearchHit> {
+        let url = format!(
+            "https://api.duckduckgo.com/?q={encoded_query}&format=json&no_html=1&skip_disambig=1"
+        );
+        let Ok(resp) = self.client.get(&url).send().await else {
+            return Vec::new();
+        };
+        if !resp.status().is_success() {
+            return Vec::new();
+        }
+        let Ok(v) = resp.json::<Value>().await else {
+            return Vec::new();
+        };
+        let mut hits = Vec::new();
+        let abs = v.get("AbstractText").and_then(Value::as_str).unwrap_or("").trim();
+        let abs_url = v.get("AbstractURL").and_then(Value::as_str).unwrap_or("").trim();
+        let heading = v.get("Heading").and_then(Value::as_str).unwrap_or("Instant Answer").trim();
+        if !abs.is_empty() && !abs_url.is_empty() {
+            hits.push(SearchHit {
+                engine: "DDG-IA",
+                title: heading.to_string(),
+                url: abs_url.to_string(),
+                snippet: abs.to_string(),
+            });
+        }
+        hits
+    }
+}
+
+fn parse_ddg_lite(html: &str, limit: usize) -> Vec<SearchHit> {
+    let doc = Html::parse_document(html);
+    let link_sel = Selector::parse("a.result-link").unwrap();
+    let snippet_sel = Selector::parse("td.result-snippet").unwrap();
+
+    let links: Vec<_> = doc.select(&link_sel).collect();
+    let snippets: Vec<String> = doc
+        .select(&snippet_sel)
+        .map(|e| e.text().collect::<String>().split_whitespace().collect::<Vec<_>>().join(" "))
+        .collect();
+
+    let mut out = Vec::new();
+    for (idx, a) in links.into_iter().take(limit).enumerate() {
+        let title = a.text().collect::<String>().split_whitespace().collect::<Vec<_>>().join(" ");
+        let raw_href = a.value().attr("href").unwrap_or("");
+        let url = unwrap_ddg_href(raw_href);
+        let snippet = snippets.get(idx).cloned().unwrap_or_default();
+        if !title.is_empty() && (url.starts_with("http://") || url.starts_with("https://")) {
+            out.push(SearchHit {
+                engine: "DDG",
+                title,
+                url,
+                snippet,
+            });
+        }
+    }
+    out
+}
+
+fn parse_rss_items(xml: &str, engine: &'static str, limit: usize) -> Vec<SearchHit> {
     let mut out = Vec::new();
     let mut rest = xml;
 
@@ -130,16 +272,73 @@ fn parse_rss_items(xml: &str, limit: usize) -> Vec<String> {
         rest = &after_start[end + 7..];
 
         let title = extract_xml_tag(item_xml, "title");
-        let link = extract_xml_tag(item_xml, "link");
-        let desc = strip_tags(&extract_xml_tag(item_xml, "description"));
+        let url = extract_xml_tag(item_xml, "link");
+        let snippet = strip_tags(&extract_xml_tag(item_xml, "description"));
 
-        if !title.is_empty() && !link.is_empty() {
-            let idx = out.len() + 1;
-            out.push(format!("{idx}. {title}\n   URL: {link}\n   {desc}"));
+        if !title.is_empty() && (url.starts_with("http://") || url.starts_with("https://")) {
+            out.push(SearchHit {
+                engine,
+                title,
+                url,
+                snippet,
+            });
         }
     }
 
     out
+}
+
+fn parse_wikipedia_json(body: &str, limit: usize) -> Vec<SearchHit> {
+    let Ok(v) = serde_json::from_str::<Value>(body) else {
+        return Vec::new();
+    };
+    let Some(arr) = v.pointer("/query/search").and_then(Value::as_array) else {
+        return Vec::new();
+    };
+    arr.iter()
+        .take(limit)
+        .filter_map(|item| {
+            let title = item.get("title")?.as_str()?.trim().to_string();
+            if title.is_empty() {
+                return None;
+            }
+            let snippet = strip_tags(
+                &decode_xml_entities(item.get("snippet").and_then(Value::as_str).unwrap_or("")),
+            );
+            let slug = encode_component(&title.replace(' ', "_"));
+            Some(SearchHit {
+                engine: "Wiki",
+                title: format!("{title} - Wikipedia"),
+                url: format!("https://en.wikipedia.org/wiki/{slug}"),
+                snippet,
+            })
+        })
+        .collect()
+}
+
+fn merge_and_dedup(hits: Vec<SearchHit>, limit: usize) -> Vec<(Vec<&'static str>, SearchHit)> {
+    let mut merged: Vec<(Vec<&'static str>, SearchHit)> = Vec::new();
+    let mut index_by_url: HashMap<String, usize> = HashMap::new();
+
+    for hit in hits {
+        let key = hit.url.trim_end_matches('/').to_ascii_lowercase();
+        if let Some(&idx) = index_by_url.get(&key) {
+            if !merged[idx].0.contains(&hit.engine) {
+                merged[idx].0.push(hit.engine);
+            }
+            if merged[idx].1.snippet.len() < hit.snippet.len() {
+                merged[idx].1.snippet = hit.snippet;
+            }
+        } else {
+            index_by_url.insert(key, merged.len());
+            merged.push((vec![hit.engine], hit));
+        }
+    }
+
+    // Prioritize URLs confirmed by multiple engines while preserving interleaved order on ties.
+    merged.sort_by(|a, b| b.0.len().cmp(&a.0.len()));
+    merged.truncate(limit);
+    merged
 }
 
 fn extract_xml_tag(xml: &str, tag: &str) -> String {
@@ -180,39 +379,8 @@ fn decode_xml_entities(s: &str) -> String {
         .replace("&gt;", ">")
         .replace("&quot;", "\"")
         .replace("&#39;", "'")
+        .replace("&#x27;", "'")
         .replace("&apos;", "'")
-}
-
-fn parse_ddg_html(html: &str, limit: usize) -> Vec<String> {
-    let doc = Html::parse_document(html);
-    let result_sel = Selector::parse(".result").unwrap();
-    let title_sel = Selector::parse(".result__a").unwrap();
-    let snippet_sel = Selector::parse(".result__snippet").unwrap();
-
-    let mut out = Vec::new();
-    for (idx, item) in doc.select(&result_sel).take(limit).enumerate() {
-        let title = item
-            .select(&title_sel)
-            .next()
-            .map(|e| e.text().collect::<String>().trim().to_string())
-            .unwrap_or_default();
-        let raw_href = item
-            .select(&title_sel)
-            .next()
-            .and_then(|e| e.value().attr("href"))
-            .unwrap_or("");
-        let href = unwrap_ddg_href(raw_href);
-        let snippet = item
-            .select(&snippet_sel)
-            .next()
-            .map(|e| e.text().collect::<String>().trim().to_string())
-            .unwrap_or_default();
-
-        if !title.is_empty() && !href.is_empty() {
-            out.push(format!("{}. {title}\n   URL: {href}\n   {snippet}", idx + 1));
-        }
-    }
-    out
 }
 
 fn unwrap_ddg_href(raw: &str) -> String {
@@ -270,16 +438,37 @@ mod tests {
         let xml = r#"<rss><channel>
             <item><title>Match A &amp; B</title><link>https://example.com/a</link><description>&lt;b&gt;Live&lt;/b&gt; 2-1</description></item>
         </channel></rss>"#;
-        let parsed = parse_rss_items(xml, 5);
+        let parsed = parse_rss_items(xml, "Bing", 5);
         assert_eq!(parsed.len(), 1);
-        assert!(parsed[0].contains("Match A & B"));
-        assert!(parsed[0].contains("URL: https://example.com/a"));
-        assert!(parsed[0].contains("Live 2-1"));
+        assert_eq!(parsed[0].title, "Match A & B");
+        assert_eq!(parsed[0].url, "https://example.com/a");
+        assert_eq!(parsed[0].snippet, "Live 2-1");
     }
 
     #[test]
-    fn unwraps_ddg_uddg_urls() {
-        let raw = "//duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.bbc.com%2Fsport&rut=abc";
-        assert_eq!(unwrap_ddg_href(raw), "https://www.bbc.com/sport");
+    fn parses_ddg_lite_and_dedups_across_engines() {
+        let html = r#"<table><tr><td><a href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.bbc.com%2Fsport" class='result-link'>BBC Sport</a></td></tr><tr><td class='result-snippet'>Scores and fixtures</td></tr></table>"#;
+        let ddg = parse_ddg_lite(html, 5);
+        assert_eq!(ddg.len(), 1);
+        assert_eq!(ddg[0].url, "https://www.bbc.com/sport");
+
+        let bing = SearchHit {
+            engine: "Bing",
+            title: "BBC Sport".into(),
+            url: "https://www.bbc.com/sport/".into(),
+            snippet: "Latest football scores and fixtures from BBC Sport".into(),
+        };
+        let merged = merge_and_dedup(vec![ddg[0].clone(), bing], 5);
+        assert_eq!(merged.len(), 1);
+        assert_eq!(merged[0].0, vec!["DDG", "Bing"]);
+    }
+
+    #[test]
+    fn parses_wikipedia_search_json() {
+        let json = r#"{"query":{"search":[{"title":"UEFA Champions League","snippet":"Annual <span class=\"searchmatch\">football</span> competition"}]}}"#;
+        let wiki = parse_wikipedia_json(json, 3);
+        assert_eq!(wiki.len(), 1);
+        assert!(wiki[0].url.contains("UEFA_Champions_League"));
+        assert_eq!(wiki[0].snippet, "Annual football competition");
     }
 }
