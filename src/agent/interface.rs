@@ -17,5 +17,5 @@ pub enum AgentOutput {
 
 pub trait AgentInterface {
     fn process_input(&mut self, prompt: &str) -> impl Future<Output = Result<String, String>> + Send;
-    fn execute_plans(&self, steps: &[PlanStep]) -> String;
+    fn execute_plans(&self, steps: &[PlanStep]) -> impl Future<Output = String> + Send;
 }

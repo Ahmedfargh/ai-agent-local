@@ -1,4 +1,5 @@
 use std::io::{self, Write};
+use std::sync::Arc;
 use std::time::Instant;
 
 pub mod agent;
@@ -20,11 +21,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let engine = MistralEngine::from_config(&settings.model);
     let rag = if settings.memory.rag_enabled {
-        Some(RagPipeline::from_settings(&settings)?)
+        Some(Arc::new(RagPipeline::from_settings(&settings)?))
     } else {
         None
     };
-    let tools = ToolFactory::from_settings(&settings);
+    let tools = ToolFactory::from_settings(&settings, rag.clone());
 
     let mut agent = AgentCore::new(engine, rag, tools, settings.clone());
 

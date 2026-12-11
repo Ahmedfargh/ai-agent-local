@@ -10,10 +10,11 @@ A local-first AI agent written in **Rust**, powered by quantized GGUF models via
 - **Local ONNX Embeddings (`nomic-embed-text-v1.5`)** — Runs `model-int8.onnx` locally via `ort 2.0` (`load-dynamic`) + `tokenizers`, with masked mean pooling, LayerNorm, and L2 normalization behind `EmbeddingTrait`.
 - **Qdrant RAG Pipeline** — `RagPipeline` composes `EmbeddingTrait` + `VectorStore` (`QdrantStore` via gRPC) for document chunking/ingestion and token-budgeted context retrieval (`rag_ctx`), with graceful fallback when Qdrant is offline.
 - **SOLID Agent Core & Tool Loop** — `AgentCore` implements `AgentInterface`, orchestrating lazy loading, RAG retrieval, streaming inference (`[TTFT]` timing), and multi-step tool execution via `ToolFactory` (`AiTool`).
-- **Built-in Device & System Tools**:
-  - `device_info` — Detects OS, host/motherboard, CPU, RAM/swap, disks, network interfaces, thermal sensors, GPUs, and top processes (`sysinfo`).
-  - `device_explorer` — Safely lists directories, stats files, reads text previews, and searches paths within configured bounds.
-  - `command_tools` — Executes allowlisted shell commands with blocked-pattern filtering and output truncation.
+- **Built-in Tools (13 async `AiTool` modules via `ToolFactory`)**:
+  - **System & Device**: `device_info` (OS, motherboard, CPU, RAM/swap, disks, network, sensors, GPUs, top processes), `device_explorer` (bounded list/stat/read/find), `command_tools` (allowlisted shell execution), `clipboard_tool` (system clipboard read/write).
+  - **Web & HTTP**: `web_search` (DuckDuckGo search), `scraper` (fetch URL + HTML-to-text extraction), `http_request` (GET/POST/PUT/DELETE JSON client).
+  - **Knowledge & Memory**: `rag_ingest` (index local files/directories or text into Qdrant), `memory_note` (save/recall long-term facts in Qdrant), `conversation_loader` (list/load saved sessions).
+  - **Developer & Files**: `file_editor` (scoped write/patch inside `working_dir`), `code_search` (regex search across files), `git_tool` (read-only `status`, `diff`, `log`, `branch`).
 - **Typed JSON Configuration** — Centralized, validated settings in [`agent_settings.json`](./agent_settings.json).
 - **Architecture Diagrams** — Component rationale, UML structure, prompt pipeline, and RAG/embedding flows documented in [`Untitled Diagram.drawio`](./Untitled%20Diagram.drawio).
 
@@ -50,9 +51,19 @@ rust-ai/
     │       └── qdrant_db/vector_store.rs       # QdrantStore gRPC implementation
     ├── tools.rs                                # Tools module exports
     └── tools/
-        ├── interface.rs                        # AiTool trait
+        ├── interface.rs                        # Async AiTool trait & ToolFuture alias
         ├── factory.rs                          # ToolFactory registry
-        ├── command_tool.rs                     # Allowlisted command execution tool
+        ├── command_tool.rs                     # Allowlisted shell command execution
+        ├── conversation_loader_tool.rs         # Saved session list & loader
+        ├── scraper_tool.rs                     # Web page fetch & HTML-to-text extractor
+        ├── web_search_tool.rs                  # DuckDuckGo web search
+        ├── http_request_tool.rs                # HTTP/JSON API client
+        ├── rag_ingest_tool.rs                  # Index files/text into Qdrant RAG
+        ├── memory_note_tool.rs                 # Save/recall long-term facts in Qdrant
+        ├── file_editor_tool.rs                 # Scoped file write & patch
+        ├── code_search_tool.rs                 # Regex code search
+        ├── git_tool.rs                         # Read-only git inspector
+        ├── clipboard_tool.rs                   # System clipboard read/write
         ├── device_info_tool.rs                 # Hardware/OS/GPU/process inspector
         └── device_explorer_tool.rs             # Bounded filesystem explorer
 ```
@@ -237,7 +248,7 @@ cd ai-agent-local
    - `prompt.initial_prompt` — system prompt injected at the start of every request.
    - `embedding.*` — local ONNX embedding paths (`model_dir`, `model_file`, `tokenizer_file`, `onnx_runtime_lib`), `dimensions` (`768`), prefixes (`search_query: ` / `search_document: `), and thread count.
    - `memory.*` — Qdrant endpoint (`http://localhost:6334`), `collection_name`, `vector_size` (must match `embedding.dimensions`), `top_k`, `score_threshold`, and chunking settings.
-   - `tools.*` — enabled tools (`command_tools`, `device_info`, `device_explorer`, etc.), command allowlist/blocklist, and filesystem explorer bounds.
+   - `tools.*` — enabled tools (`command_tools`, `conversation_loader`, `scraper`, `web_search`, `http_request`, `rag_ingest`, `memory_note`, `file_editor`, `code_search`, `git_tool`, `clipboard_tool`, `device_info`, `device_explorer`), command allowlist/blocklist, HTTP scraper limits, and filesystem explorer bounds.
 3. **Validate your config**:
    ```bash
    cargo test config::tests

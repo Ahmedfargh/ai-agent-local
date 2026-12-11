@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use serde::Deserialize;
 
 use crate::config::DeviceExplorerConfig;
-use crate::tools::interface::AiTool;
+use crate::tools::interface::{AiTool, ToolFuture};
 
 pub struct DeviceExplorerTool {
     config: DeviceExplorerConfig,
@@ -131,24 +131,26 @@ impl AiTool for DeviceExplorerTool {
         "device_explorer(action: \"list\"|\"stat\"|\"read\"|\"find\", path: string, pattern?: string, max_lines?: number) — explore directories, inspect file metadata, read files, and search paths".to_string()
     }
 
-    fn execute(&self, params: &str) -> Result<String, String> {
-        let parsed: ExplorerParams = serde_json::from_str(params)
-            .map_err(|e| format!("Invalid JSON params for device_explorer: {e}"))?;
-        let path = self.resolve_path(&parsed.path)?;
+    fn execute<'a>(&'a self, params: &'a str) -> ToolFuture<'a> {
+        Box::pin(async move {
+            let parsed: ExplorerParams = serde_json::from_str(params)
+                .map_err(|e| format!("Invalid JSON params for device_explorer: {e}"))?;
+            let path = self.resolve_path(&parsed.path)?;
 
-        let out = match parsed.action.as_str() {
-            "list" => self.list_dir(&path)?,
-            "stat" => self.stat_path(&path)?,
-            "read" => self.read_file(&path, parsed.max_lines)?,
-            "find" => self.find_entries(&path, &parsed.pattern)?,
-            other => {
-                return Err(format!(
-                    "Unknown action '{other}'. Use: list, stat, read, find"
-                ));
-            }
-        };
+            let out = match parsed.action.as_str() {
+                "list" => self.list_dir(&path)?,
+                "stat" => self.stat_path(&path)?,
+                "read" => self.read_file(&path, parsed.max_lines)?,
+                "find" => self.find_entries(&path, &parsed.pattern)?,
+                other => {
+                    return Err(format!(
+                        "Unknown action '{other}'. Use: list, stat, read, find"
+                    ));
+                }
+            };
 
-        Ok(out.chars().take(self.max_chars).collect())
+            Ok(out.chars().take(self.max_chars).collect())
+        })
     }
 }
 

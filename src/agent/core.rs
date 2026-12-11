@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use futures_util::StreamExt;
 use mistralrs::{ChatCompletionChunkResponse, ChunkChoice, Delta, Response, TextMessageRole};
 use serde::Deserialize;
@@ -12,7 +14,7 @@ use crate::tools::factory::ToolFactory;
 
 pub struct AgentCore<I, E, V> {
     engine: I,
-    rag: Option<RagPipeline<E, V>>,
+    rag: Option<Arc<RagPipeline<E, V>>>,
     tools: ToolFactory,
     settings: AgentSettings,
     history: Vec<(TextMessageRole, String)>,
@@ -26,7 +28,7 @@ where
 {
     pub fn new(
         engine: I,
-        rag: Option<RagPipeline<E, V>>,
+        rag: Option<Arc<RagPipeline<E, V>>>,
         tools: ToolFactory,
         settings: AgentSettings,
     ) -> Self {
@@ -92,7 +94,7 @@ where
                     let names: Vec<&str> = steps.iter().map(|s| s.tool.as_str()).collect();
                     eprintln!("\n[calling tool: {}]", names.join(", "));
 
-                    let obs = self.run_steps(&steps);
+                    let obs = self.run_steps(&steps).await;
                     messages.push((TextMessageRole::Assistant, raw));
                     messages.push((
                         TextMessageRole::User,
@@ -181,25 +183,26 @@ where
         Ok(full)
     }
 
-    fn run_steps(&self, steps: &[PlanStep]) -> String {
-        steps
-            .iter()
-            .map(|step| match self.tools.init_tool(&step.tool) {
+    async fn run_steps(&self, steps: &[PlanStep]) -> String {
+        let mut results = Vec::with_capacity(steps.len());
+        for step in steps {
+            let line = match self.tools.init_tool(&step.tool) {
                 Some(tool) => {
                     let params = match &step.params {
                         serde_json::Value::String(s) => s.clone(),
                         serde_json::Value::Null => String::new(),
                         other => other.to_string(),
                     };
-                    match tool.execute(&params) {
+                    match tool.execute(&params).await {
                         Ok(res) => format!("[{}] {}", step.tool, res),
                         Err(err) => format!("[{} error] {}", step.tool, err),
                     }
                 }
                 None => format!("[{} error] unknown tool", step.tool),
-            })
-            .collect::<Vec<_>>()
-            .join("\n")
+            };
+            results.push(line);
+        }
+        results.join("\n")
     }
 }
 
@@ -213,8 +216,8 @@ where
         self.run_streaming(prompt, |_| {}).await
     }
 
-    fn execute_plans(&self, steps: &[PlanStep]) -> String {
-        self.run_steps(steps)
+    async fn execute_plans(&self, steps: &[PlanStep]) -> String {
+        self.run_steps(steps).await
     }
 }
 

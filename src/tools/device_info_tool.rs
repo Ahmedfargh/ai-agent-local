@@ -4,7 +4,7 @@ use serde_json::{json, Value};
 use sysinfo::{Components, Disks, Motherboard, Networks, Product, System};
 
 use crate::config::DeviceInfoConfig;
-use crate::tools::interface::AiTool;
+use crate::tools::interface::{AiTool, ToolFuture};
 
 pub struct DeviceInfoTool {
     config: DeviceInfoConfig,
@@ -26,46 +26,48 @@ impl AiTool for DeviceInfoTool {
         "device_info(section?: \"all\"|\"os\"|\"cpu\"|\"memory\"|\"disks\"|\"network\"|\"sensors\"|\"gpu\"|\"processes\") — inspect hardware, OS, memory, disks, network, sensors, GPUs, and top processes".to_string()
     }
 
-    fn execute(&self, params: &str) -> Result<String, String> {
-        let section = serde_json::from_str::<Value>(params)
-            .ok()
-            .and_then(|v| v.get("section")?.as_str().map(str::to_lowercase))
-            .unwrap_or_else(|| {
-                let s = params.trim().to_lowercase();
-                if s.is_empty() { "all".to_string() } else { s }
-            });
+    fn execute<'a>(&'a self, params: &'a str) -> ToolFuture<'a> {
+        Box::pin(async move {
+            let section = serde_json::from_str::<Value>(params)
+                .ok()
+                .and_then(|v| v.get("section")?.as_str().map(str::to_lowercase))
+                .unwrap_or_else(|| {
+                    let s = params.trim().to_lowercase();
+                    if s.is_empty() { "all".to_string() } else { s }
+                });
 
-        let mut sys = System::new_all();
-        sys.refresh_all();
+            let mut sys = System::new_all();
+            sys.refresh_all();
 
-        let report = match section.as_str() {
-            "os" => collect_os(),
-            "cpu" => collect_cpu(&sys),
-            "memory" => collect_memory(&sys),
-            "disks" => collect_disks(),
-            "network" => collect_network(),
-            "sensors" => collect_sensors(),
-            "gpu" => collect_gpu(),
-            "processes" => collect_processes(&sys, self.config.top_processes),
-            "all" => json!({
-                "os": collect_os(),
-                "cpu": collect_cpu(&sys),
-                "memory": collect_memory(&sys),
-                "disks": collect_disks(),
-                "network": collect_network(),
-                "sensors": collect_sensors(),
-                "gpu": collect_gpu(),
-                "top_processes": collect_processes(&sys, self.config.top_processes),
-            }),
-            other => {
-                return Err(format!(
-                    "Unknown section '{other}'. Use: all, os, cpu, memory, disks, network, sensors, gpu, processes"
-                ));
-            }
-        };
+            let report = match section.as_str() {
+                "os" => collect_os(),
+                "cpu" => collect_cpu(&sys),
+                "memory" => collect_memory(&sys),
+                "disks" => collect_disks(),
+                "network" => collect_network(),
+                "sensors" => collect_sensors(),
+                "gpu" => collect_gpu(),
+                "processes" => collect_processes(&sys, self.config.top_processes),
+                "all" => json!({
+                    "os": collect_os(),
+                    "cpu": collect_cpu(&sys),
+                    "memory": collect_memory(&sys),
+                    "disks": collect_disks(),
+                    "network": collect_network(),
+                    "sensors": collect_sensors(),
+                    "gpu": collect_gpu(),
+                    "top_processes": collect_processes(&sys, self.config.top_processes),
+                }),
+                other => {
+                    return Err(format!(
+                        "Unknown section '{other}'. Use: all, os, cpu, memory, disks, network, sensors, gpu, processes"
+                    ));
+                }
+            };
 
-        let text = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
-        Ok(text.chars().take(self.max_chars).collect())
+            let text = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
+            Ok(text.chars().take(self.max_chars).collect())
+        })
     }
 }
 

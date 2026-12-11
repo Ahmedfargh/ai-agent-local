@@ -1,5 +1,15 @@
+pub mod clipboard_tool;
+pub mod code_search_tool;
 pub mod command_tool;
+pub mod conversation_loader_tool;
 pub mod device_explorer_tool;
 pub mod device_info_tool;
 pub mod factory;
+pub mod file_editor_tool;
+pub mod git_tool;
+pub mod http_request_tool;
 pub mod interface;
+pub mod memory_note_tool;
+pub mod rag_ingest_tool;
+pub mod scraper_tool;
+pub mod web_search_tool;
