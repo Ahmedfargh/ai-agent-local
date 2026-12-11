@@ -1,4 +1,4 @@
-# ai-agent-local (`rust-ai`)
+push# ai-agent-local (`rust-ai`)
 
 A local-first AI agent written in **Rust**, powered by quantized GGUF models via [`mistral.rs`](https://github.com/EricLBuehler/mistral.rs), designed for **RAG memory (Qdrant)**, **streaming responses**, and **extensible tool execution** — with zero cloud API dependencies.
 
@@ -292,6 +292,153 @@ If your primary drive is low on disk space, redirect `target/` to another drive:
 ```bash
 make run TARGET_DIR="/path/to/external/rust-ai-target"
 ```
+
+---
+
+## Extending Each Layer (SOLID Guide)
+
+Every subsystem is decoupled behind a Rust trait, so you can swap or add implementations without modifying the rest of the agent.
+
+### 1. Add a New Tool (`AiTool`)
+
+1. **Create a new module** under `src/tools/` (for example `src/tools/my_tool.rs`) implementing [`AiTool`](./src/tools/interface.rs):
+   ```rust
+   use crate::tools::interface::{AiTool, ToolFuture};
+
+   pub struct MyTool {
+       max_chars: usize,
+   }
+
+   impl AiTool for MyTool {
+       fn name(&self) -> &str {
+           "my_tool"
+       }
+
+       fn schema(&self) -> String {
+           "my_tool(input: string) — concise 1-line description for the LLM".to_string()
+       }
+
+       fn execute<'a>(&'a self, params: &'a str) -> ToolFuture<'a> {
+           Box::pin(async move {
+               // Parse JSON params or plain string, run logic, and truncate output
+               let result = format!("Processed: {params}");
+               Ok(result.chars().take(self.max_chars).collect())
+           })
+       }
+   }
+   ```
+2. **Export it** in [`src/tools.rs`](./src/tools.rs): `pub mod my_tool;`.
+3. **Register it** in [`ToolFactory::from_settings`](./src/tools/factory.rs) (or call `factory.register(Arc::new(MyTool { ... }))` in `main.rs`):
+   ```rust
+   if enabled("my_tool") {
+       factory.register(Arc::new(MyTool { max_chars }));
+   }
+   ```
+4. **Enable it** by adding `"my_tool"` to `tools.enabled` in [`agent_settings.json`](./agent_settings.json).
+
+> **Tip**: Keep `schema()` concise (~1 line) and cap output with `max_tool_output_chars` so small local models stay within `context_window`.
+
+---
+
+### 2. Add a New Inference Engine (`InterfenceEngine`)
+
+Swap out `MistralEngine` (for example, to plug in `llama-server`, `llama-cpp-2`, `vLLM`, or an OpenAI-compatible endpoint):
+
+1. **Create a new module** under `src/interference_engines/` (e.g. `src/interference_engines/llamacpp_engine.rs`) and export it in [`src/interference_engines.rs`](./src/interference_engines.rs).
+2. **Implement [`InterfenceEngine`](./src/interference_engines/interfernce_interface.rs)**:
+   ```rust
+   use crate::interference_engines::interfernce_interface::{BoxStream, InterfenceEngine};
+   use mistralrs::{RequestBuilder, Response};
+
+   pub struct CustomEngine { /* client, URL, model state */ }
+
+   impl InterfenceEngine for CustomEngine {
+       type Error = String;
+
+       async fn load_model(&mut self) -> Result<bool, Self::Error> {
+           // Initialize local weights or verify remote server health
+           Ok(true)
+       }
+
+       async fn infer(&self, data: RequestBuilder) -> Result<BoxStream<'_, Response>, Self::Error> {
+           // Convert request & stream Response::Chunk items via Box::pin(...)
+           todo!()
+       }
+   }
+   ```
+3. **Wire it in [`src/main.rs`](./src/main.rs)** in place of `MistralEngine::from_config(&settings.model)` — `AgentCore` requires no changes.
+
+---
+
+### 3. Add a New Embedding Model (`EmbeddingTrait`)
+
+Replace or add alongside `NomicOnnxEmbedder` (e.g., `bge-small`, `fastembed`, or an HTTP embedding endpoint):
+
+1. **Create a module** under `src/rag/embedding/` and export it in [`src/rag/embedding.rs`](./src/rag/embedding.rs).
+2. **Implement [`EmbeddingTrait`](./src/rag/embedding/interface/embedding_trait.rs)**:
+   ```rust
+   use crate::rag::embedding::interface::embedding_trait::EmbeddingTrait;
+
+   pub struct CustomEmbedder;
+
+   impl EmbeddingTrait for CustomEmbedder {
+       fn embed_query(&self, query: &str) -> Result<Vec<f32>, String> {
+           todo!()
+       }
+
+       fn embed_document(&self, doc: &str) -> Result<Vec<f32>, String> {
+           todo!()
+       }
+   }
+   ```
+3. **Sync dimensions**: Ensure `embedding.dimensions` equals `memory.vector_size` in [`agent_settings.json`](./agent_settings.json) (enforced by `AgentSettings::validate()`), and pass your embedder into `RagPipeline::new(embedder, store, settings.memory.clone())`.
+
+---
+
+### 4. Add a New Vector Database (`VectorStore`)
+
+Swap Qdrant for an embedded or remote store (e.g., SQLite-vec, LanceDB, pgvector, or an in-memory store):
+
+1. **Create a module** under `src/rag/vector_store/` and export it in [`src/rag/vector_store.rs`](./src/rag/vector_store.rs).
+2. **Implement [`VectorStore`](./src/rag/vector_store/interface.rs)**:
+   ```rust
+   use crate::rag::vector_store::interface::{RetrievedChunk, VectorChunk, VectorStore};
+
+   pub struct CustomStore;
+
+   impl VectorStore for CustomStore {
+       async fn ensure_collection(&self, vector_size: u64) -> Result<(), String> { Ok(()) }
+       async fn upsert(&self, chunks: Vec<VectorChunk>) -> Result<(), String> { Ok(()) }
+       async fn search(
+           &self,
+           vector: Vec<f32>,
+           top_k: usize,
+           score_threshold: f32,
+       ) -> Result<Vec<RetrievedChunk>, String> {
+           Ok(Vec::new())
+       }
+       async fn delete_by_source(&self, source: &str) -> Result<(), String> { Ok(()) }
+   }
+   ```
+3. **Pass it to [`RagPipeline::new`](./src/rag/pipeline.rs)** — `RagIngestTool`, `MemoryNoteTool`, and `AgentCore` all work automatically via generics.
+
+---
+
+### 5. Extend or Replace the Agent Core (`AgentInterface`)
+
+- **Extend `AgentCore`**: Edit [`src/agent/core.rs`](./src/agent/core.rs) to customize prompt assembly (`build_system_prompt`), output parsing (`parse_output`), rolling conversation persistence, or multi-step planning.
+- **Swap `AgentCore` or expose an API**: Implement [`AgentInterface`](./src/agent/interface.rs) (`process_input` and `execute_plans`) on a new orchestrator, or wrap `AgentCore::run_streaming` inside an `axum` HTTP/SSE endpoint instead of the CLI REPL in [`src/main.rs`](./src/main.rs).
+
+---
+
+### 6. Add New Configuration Fields (`AgentSettings`)
+
+[`AgentSettings`](./src/config.rs) uses `#[serde(deny_unknown_fields)]` so typos fail fast at startup:
+
+1. Add your field/struct to [`src/config.rs`](./src/config.rs) (with `#[derive(Debug, Clone, Serialize, Deserialize)]`).
+2. Add range/consistency checks inside `AgentSettings::validate()`.
+3. Add the matching JSON key to [`agent_settings.json`](./agent_settings.json).
+4. Verify with `make test-config`.
 
 ---
 
