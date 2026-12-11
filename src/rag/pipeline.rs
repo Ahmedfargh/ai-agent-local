@@ -33,6 +33,10 @@ where
         }
     }
 
+    pub fn embedder(&self) -> &E {
+        &self.embedder
+    }
+
     pub async fn init(&self) -> Result<(), String> {
         if !self.config.rag_enabled {
             return Ok(());
@@ -97,6 +101,22 @@ where
     /// Pipeline B (Step 5): Retrieve chunks and pack them within the configured rag_context token budget.
     pub async fn retrieve_context(&self, query: &str, max_tokens: usize) -> Result<String, String> {
         let hits = self.retrieve(query).await?;
+        Ok(pack_context(&hits, max_tokens))
+    }
+
+    /// Reuse an already-computed query vector to avoid duplicate embedding inference.
+    pub async fn retrieve_context_with_vec(
+        &self,
+        query_vec: Vec<f32>,
+        max_tokens: usize,
+    ) -> Result<String, String> {
+        if !self.config.rag_enabled {
+            return Ok(String::new());
+        }
+        let hits = self
+            .vector_store
+            .search(query_vec, self.config.top_k, self.config.score_threshold)
+            .await?;
         Ok(pack_context(&hits, max_tokens))
     }
 

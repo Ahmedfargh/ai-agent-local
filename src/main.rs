@@ -31,7 +31,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     if !settings.model.lazy_load {
         let t_load = Instant::now();
-        print!("Loading model...");
+        print!("Loading model & warming prefix cache...");
         let _ = io::stdout().flush();
         agent.init().await?;
         println!(" ready in {:.2}s", t_load.elapsed().as_secs_f32());

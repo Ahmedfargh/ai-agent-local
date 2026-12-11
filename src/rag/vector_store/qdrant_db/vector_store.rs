@@ -18,6 +18,7 @@ pub struct QdrantStore {
 impl QdrantStore {
     pub fn from_config(cfg: &MemoryConfig) -> Result<Self, String> {
         let client = Qdrant::from_url(&cfg.qdrant_url)
+            .skip_compatibility_check()
             .build()
             .map_err(|e| format!("Failed to create Qdrant client '{}': {e}", cfg.qdrant_url))?;
 

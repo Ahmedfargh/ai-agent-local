@@ -1,10 +1,11 @@
 use std::time::Duration;
 
 use reqwest::Client;
+use scraper::{Html, Selector};
 use serde::Deserialize;
 
 use crate::config::ScraperConfig;
-use crate::tools::interface::{AiTool, ToolFuture};
+use crate::tools::interface::{clamp_output, AiTool, ToolFuture};
 
 pub struct ScraperTool {
     client: Client,
@@ -76,14 +77,31 @@ impl AiTool for ScraperTool {
             let capped = &bytes[..bytes.len().min(self.max_response_bytes)];
 
             let text = if is_html {
-                html2text::from_read(capped, 100)
-                    .unwrap_or_else(|_| String::from_utf8_lossy(capped).into_owned())
+                let raw_html = String::from_utf8_lossy(capped);
+                let focused_html = extract_main_html(&raw_html);
+                html2text::from_read(focused_html.as_bytes(), 100)
+                    .unwrap_or_else(|_| raw_html.into_owned())
             } else {
                 String::from_utf8_lossy(capped).into_owned()
             };
 
-            let out = format!("URL: {url} (status {status})\n\n{text}");
-            Ok(out.chars().take(self.max_chars).collect())
+            let out = format!("URL: {url} (status {status})\n\n{}", text.trim());
+            Ok(clamp_output(&out, self.max_chars))
         })
     }
+}
+
+fn extract_main_html(html: &str) -> String {
+    let doc = Html::parse_document(html);
+    for css in ["main", "article", "[role='main']"] {
+        if let Ok(sel) = Selector::parse(css) {
+            if let Some(el) = doc.select(&sel).next() {
+                let inner = el.inner_html();
+                if inner.trim().len() > 120 {
+                    return inner;
+                }
+            }
+        }
+    }
+    html.to_string()
 }

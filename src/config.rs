@@ -94,6 +94,8 @@ pub struct SamplingConfig {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PromptConfig {
+    #[serde(default)]
+    pub system_prompt_file: Option<String>,
     pub initial_prompt: String,
     pub plan_format_instructions: String,
     pub include_tool_schemas: bool,
@@ -275,6 +277,22 @@ impl AgentSettings {
                 self.model.context_window
             )));
         }
+        if let Some(prompt_path) = &self.prompt.system_prompt_file {
+            if !prompt_path.trim().is_empty() {
+                let content = fs::read_to_string(prompt_path).map_err(|e| {
+                    ConfigError::Validation(format!(
+                        "prompt.system_prompt_file '{}' could not be read: {e}",
+                        prompt_path
+                    ))
+                })?;
+                if content.trim().is_empty() {
+                    return Err(ConfigError::Validation(format!(
+                        "prompt.system_prompt_file '{}' is empty",
+                        prompt_path
+                    )));
+                }
+            }
+        }
         if self.sampling.temperature < 0.0 {
             return Err(ConfigError::Validation(
                 "sampling.temperature must be >= 0.0".into(),
@@ -369,11 +387,26 @@ impl AgentSettings {
         req
     }
 
+    /// Resolve the active system prompt from `prompt.system_prompt_file` (e.g. `AGENT.md`),
+    /// falling back to `prompt.initial_prompt` if unset or empty.
+    pub fn resolve_system_prompt(&self) -> String {
+        if let Some(path) = &self.prompt.system_prompt_file {
+            if !path.trim().is_empty() {
+                if let Ok(md) = fs::read_to_string(path) {
+                    if !md.trim().is_empty() {
+                        return md;
+                    }
+                }
+            }
+        }
+        self.prompt.initial_prompt.clone()
+    }
+
     /// Build a `mistralrs::RequestBuilder` pre-populated with system prompt,
     /// thinking settings, output token limit, and sampling parameters.
     pub fn build_request(&self, user_prompt: &str) -> RequestBuilder {
         self.build_chat_request(
-            &self.prompt.initial_prompt,
+            &self.resolve_system_prompt(),
             &[(TextMessageRole::User, user_prompt.to_string())],
         )
     }

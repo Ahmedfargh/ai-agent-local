@@ -86,10 +86,15 @@ impl DeviceExplorerTool {
             "file"
         };
         Ok(format!(
-            "Path: {}\nType: {kind}\nSize: {} bytes\nReadonly: {}",
+            "Path: {}\nType: {kind}\nSize: {} bytes\nReadonly: {}{}",
             path.display(),
             meta.len(),
-            meta.permissions().readonly()
+            meta.permissions().readonly(),
+            if meta.is_dir() {
+                "\nNote: directory entry metadata is 4096 bytes; use device_diagnose(action: \"disk_usage\", path: \"...\") to measure recursive folder sizes."
+            } else {
+                ""
+            }
         ))
     }
 

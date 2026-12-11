@@ -1,7 +1,10 @@
 use std::process::Command;
 
 use serde_json::{json, Value};
-use sysinfo::{Components, Disks, Motherboard, Networks, Product, System};
+use sysinfo::{
+    Components, CpuRefreshKind, Disks, MemoryRefreshKind, Motherboard, Networks,
+    ProcessRefreshKind, Product, RefreshKind, System,
+};
 
 use crate::config::DeviceInfoConfig;
 use crate::tools::interface::{AiTool, ToolFuture};
@@ -36,28 +39,52 @@ impl AiTool for DeviceInfoTool {
                     if s.is_empty() { "all".to_string() } else { s }
                 });
 
-            let mut sys = System::new_all();
-            sys.refresh_all();
-
             let report = match section.as_str() {
                 "os" => collect_os(),
-                "cpu" => collect_cpu(&sys),
-                "memory" => collect_memory(&sys),
+                "cpu" => {
+                    let sys = System::new_with_specifics(
+                        RefreshKind::nothing().with_cpu(CpuRefreshKind::everything()),
+                    );
+                    collect_cpu(&sys)
+                }
+                "memory" => {
+                    let sys = System::new_with_specifics(
+                        RefreshKind::nothing().with_memory(MemoryRefreshKind::everything()),
+                    );
+                    collect_memory(&sys)
+                }
                 "disks" => collect_disks(),
                 "network" => collect_network(),
                 "sensors" => collect_sensors(),
                 "gpu" => collect_gpu(),
-                "processes" => collect_processes(&sys, self.config.top_processes),
-                "all" => json!({
-                    "os": collect_os(),
-                    "cpu": collect_cpu(&sys),
-                    "memory": collect_memory(&sys),
-                    "disks": collect_disks(),
-                    "network": collect_network(),
-                    "sensors": collect_sensors(),
-                    "gpu": collect_gpu(),
-                    "top_processes": collect_processes(&sys, self.config.top_processes),
-                }),
+                "processes" => {
+                    let sys = System::new_with_specifics(
+                        RefreshKind::nothing().with_processes(
+                            ProcessRefreshKind::nothing().with_memory().with_cpu(),
+                        ),
+                    );
+                    collect_processes(&sys, self.config.top_processes)
+                }
+                "all" => {
+                    let sys = System::new_with_specifics(
+                        RefreshKind::nothing()
+                            .with_cpu(CpuRefreshKind::everything())
+                            .with_memory(MemoryRefreshKind::everything())
+                            .with_processes(
+                                ProcessRefreshKind::nothing().with_memory().with_cpu(),
+                            ),
+                    );
+                    json!({
+                        "os": collect_os(),
+                        "cpu": collect_cpu(&sys),
+                        "memory": collect_memory(&sys),
+                        "disks": collect_disks(),
+                        "network": collect_network(),
+                        "sensors": collect_sensors(),
+                        "gpu": collect_gpu(),
+                        "top_processes": collect_processes(&sys, self.config.top_processes),
+                    })
+                }
                 other => {
                     return Err(format!(
                         "Unknown section '{other}'. Use: all, os, cpu, memory, disks, network, sensors, gpu, processes"
@@ -127,14 +154,19 @@ fn collect_disks() -> Value {
     let list: Vec<Value> = disks
         .list()
         .iter()
+        .filter(|d| d.total_space() > 0)
         .map(|d| {
+            let total = d.total_space();
+            let avail = d.available_space();
+            let used_pct = ((total.saturating_sub(avail)) as f64 / total as f64) * 100.0;
             json!({
                 "name": d.name().to_string_lossy(),
                 "mount": d.mount_point().display().to_string(),
                 "fs": d.file_system().to_string_lossy(),
                 "kind": format!("{:?}", d.kind()),
-                "total_gb": bytes_to_gb(d.total_space()),
-                "available_gb": bytes_to_gb(d.available_space()),
+                "total_gb": bytes_to_gb(total),
+                "available_gb": bytes_to_gb(avail),
+                "used_pct": format!("{used_pct:.1}%"),
                 "removable": d.is_removable(),
                 "read_only": d.is_read_only(),
             })

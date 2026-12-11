@@ -3,6 +3,7 @@
 CARGO       ?= cargo
 RUSTFLAGS   ?= -C target-cpu=native
 TARGET_DIR  ?= target
+CPU_THREADS ?= $(shell lscpu -p=Core 2>/dev/null | awk -F, '/^[0-9]/{c[$$1]=1} END{print length(c)}')
 QDRANT_NAME ?= rust-ai-qdrant
 QDRANT_IMG  ?= qdrant/qdrant:latest
 QDRANT_DATA ?= $(CURDIR)/qdrant_storage
@@ -14,8 +15,8 @@ help: ## Show available targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
 		awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
 
-run: ## Run agent in optimized release mode (native CPU AVX2/FMA)
-	CARGO_TARGET_DIR="$(TARGET_DIR)" RUSTFLAGS="$(RUSTFLAGS)" $(CARGO) run --release
+run: ## Run agent in optimized release mode (native CPU AVX2/FMA, pinned physical cores)
+	RAYON_NUM_THREADS="$(if $(filter-out 0,$(CPU_THREADS)),$(CPU_THREADS),4)" CARGO_TARGET_DIR="$(TARGET_DIR)" RUSTFLAGS="$(RUSTFLAGS)" $(CARGO) run --release
 
 run-dev: ## Run agent in debug mode (slow CPU inference; for quick smoke tests)
 	CARGO_TARGET_DIR="$(TARGET_DIR)" $(CARGO) run

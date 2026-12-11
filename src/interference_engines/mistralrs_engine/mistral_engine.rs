@@ -24,6 +24,7 @@ impl InterfenceEngine for MistralEngine {
             self.model_id.as_str(),
             self.model_vec.iter().map(|s| s.as_str()).collect(),
         )
+        .with_max_num_seqs(1)
         .with_prefix_cache_n(self.prefix_cache_n);
 
         if self.force_cpu {

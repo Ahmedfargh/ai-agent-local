@@ -15,7 +15,7 @@
     "lazy_load": false,
     "with_logging": false,
     "context_window": 4096,
-    "max_output_tokens": 1024,
+    "max_output_tokens": 768,
     "prefix_cache_n": 16
   },
   "thinking": {
@@ -33,15 +33,16 @@
     "stop_tokens": []
   },
   "prompt": {
-    "initial_prompt": "You are rust-ai, a concise, accurate local AI assistant running in Rust. Use available tools when external data or actions are required, and ground your answers in retrieved context when provided. Never fabricate tool results.",
-    "plan_format_instructions": "When a task requires tools, respond with valid JSON matching {\"type\": \"plan\", \"steps\": [{\"tool\": \"<tool_name>\", \"params\": \"<json_or_args>\"}]}. Otherwise respond with {\"type\": \"final\", \"answer\": \"<your response>\"}.",
+    "system_prompt_file": "AGENT.md",
+    "initial_prompt": "You are rust-ai, a concise local Rust assistant. Use tools when external data or actions are needed; never fabricate tool results.",
+    "plan_format_instructions": "To call tools, reply ONLY with JSON: {\"type\":\"plan\",\"steps\":[{\"tool\":\"<name>\",\"params\":{...}}]}. Otherwise reply directly in plain text.",
     "include_tool_schemas": true,
     "parse_error_max_retries": 2,
     "token_budget": {
-      "system_and_tools": 768,
-      "conversation_summary": 512,
-      "rag_context": 1024,
-      "user_and_observations": 768,
+      "system_and_tools": 1024,
+      "conversation_summary": 256,
+      "rag_context": 768,
+      "user_and_observations": 1024,
       "reserved_output": 1024
     }
   },
@@ -49,7 +50,7 @@
     "streaming": true,
     "max_plan_steps": 5,
     "tool_timeout_secs": 30,
-    "max_tool_output_chars": 4000,
+    "max_tool_output_chars": 2400,
     "require_confirmation_for_commands": true
   },
   "embedding": {
@@ -95,7 +96,18 @@
       "clipboard_tool",
       "http_request",
       "device_info",
-      "device_explorer"
+      "device_diagnose",
+      "device_explorer",
+      "datetime_calc",
+      "pdf_reader",
+      "package_tool",
+      "browser_tool",
+      "cargo_tool",
+      "process_tool",
+      "archive_tool",
+      "todo_tool",
+      "notify_tool",
+      "net_diag"
     ],
     "command_tools": {
       "enabled": true,
