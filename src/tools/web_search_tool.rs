@@ -55,10 +55,12 @@ impl AiTool for WebSearchTool {
                 return Err("Search query cannot be empty".into());
             }
 
-            let encoded = encode_component(query);
+            let clean_query = query.replace('\'', "");
+            let encoded = encode_component(&clean_query);
 
             // Primary: Bing RSS search feed (structured XML, clean direct URLs, no JS/captcha gate).
-            let bing_url = format!("https://www.bing.com/search?q={encoded}&format=rss");
+            let bing_url =
+                format!("https://www.bing.com/search?q={encoded}&format=rss&mkt=en-US&setlang=en");
             if let Ok(resp) = self.client.get(&bing_url).send().await {
                 if resp.status().is_success() {
                     if let Ok(xml) = resp.text().await {
