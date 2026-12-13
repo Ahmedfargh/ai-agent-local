@@ -4,7 +4,8 @@ use std::process::Command;
 use serde::Deserialize;
 use sysinfo::{ProcessRefreshKind, RefreshKind, System, UpdateKind};
 
-use crate::tools::interface::{clamp_output, run_blocking_cmd, AiTool, ToolFuture};
+use crate::tools::interface::{AiTool, ToolFuture};
+use crate::tools::shared::{clamp_output, run_blocking_cmd};
 
 pub struct ProcessTool {
     max_chars: usize,

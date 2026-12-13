@@ -5,9 +5,8 @@ use std::time::{Duration, Instant};
 
 use serde::Deserialize;
 
-use crate::tools::interface::{
-    clamp_output, run_blocking_cmd, shared_http_client, AiTool, ToolFuture,
-};
+use crate::tools::interface::{AiTool, ToolFuture};
+use crate::tools::shared::{clamp_output, run_blocking_cmd, shared_http_client};
 
 pub struct NetDiagTool {
     max_chars: usize,

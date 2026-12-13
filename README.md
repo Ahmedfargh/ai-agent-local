@@ -9,10 +9,10 @@ A local-first AI agent written in **Rust**, powered by quantized GGUF models via
 - **Local Quantized LLM Inference** — Runs quantized `.gguf` models (e.g. `Qwen3-4B-Q4_K_M.gguf`) directly in-process via `mistralrs` behind `InterfenceEngine` (`MistralEngine`), with KV prefix-cache warmup (`prefix_cache_n`).
 - **Local ONNX Embeddings (`nomic-embed-text-v1.5`)** — Runs `model-int8.onnx` locally via `ort 2.0` (`load-dynamic`) + `tokenizers`, with masked mean pooling, LayerNorm, and L2 normalization behind `EmbeddingTrait`.
 - **Qdrant RAG Pipeline & Semantic Tool Routing** — `RagPipeline` composes `EmbeddingTrait` + `VectorStore` (`QdrantStore` via gRPC) for document chunking/ingestion and token-budgeted context retrieval. `AgentCore` reuses a single per-turn ONNX query embedding for both Qdrant RAG and top-K tool selection (keeping the static prompt compact at ~600 tokens).
-- **SOLID Agent Core & Parallel Tool Loop** — `AgentCore` implements `AgentInterface`, orchestrating `AGENT.md` role instructions, date-aware turns, streaming inference (`[TTFT]` timing), parallel `join_all` tool execution, and enforced `tool_timeout_secs` timeouts.
-- **Built-in Tools (24 async `AiTool` modules via `ToolFactory`)**:
+- **SOLID Agent Core & Parallel Tool Loop** — `AgentCore` implements `AgentInterface`, orchestrating [`AGENT.md`](./AGENT.md) role instructions, date-aware turns, adaptive `<think>` reasoning (fast Step 0 tool planning, reasoning over tool results on Step 1+), multi-format `<tool_call>`/JSON plan parsing with retries and URL-guess guards, parallel `join_all` tool execution, `tool_timeout_secs` enforcement, and per-tool debug logging (`data/logs/tools.log` & `data/logs/<tool>.log`).
+- **Built-in Tools (24 async `AiTool` folders via `ToolFactory` + SOLID abstractions)**:
   - **System, Diagnostics & Hardware**: `device_info` (OS, motherboard, CPU, RAM/swap, disks, network, sensors, GPUs, top processes), `device_diagnose` (`health`, `disk_usage`, `battery`, `services`, `logs`, `ports`), `device_explorer` (bounded list/stat/read/find), `process_tool` (find process / `/proc/<pid>` / `journalctl -u` / `systemctl` units), `package_tool` (read-only `pacman` / `dpkg` package & cache inspector), `net_diag` (DNS, TCP port latency, `ping`, Wi-Fi via `nmcli`, local/public IP), `notify_tool` (`notify-send`), `command_tools` (allowlisted shell execution), `clipboard_tool` (system clipboard read/write).
-  - **Web, Browser & HTTP**: `web_search` (concurrent meta-search across DuckDuckGo Lite, Bing RSS, Google News RSS, Wikipedia, and DDG Instant Answer), `scraper` (HTML `<main>`/`<article>` extraction + HTML-to-text), `browser_tool` (headless Chrome DOM dump & interactive CDP WebSocket `goto`/`snapshot`/`click`/`type`/`eval`), `http_request` (GET/POST/PUT/DELETE JSON client).
+  - **Web, Browser & HTTP**: `web_search` (concurrent Google + Bing meta-search), `scraper` (HTML `<main>`/`<article>` extraction + injected `DomRenderer` JS fallback), `browser_tool` (isolated headless Chrome DOM dump & interactive CDP WebSocket `goto`/`snapshot`/`click`/`type`/`eval`), `http_request` (GET/POST/PUT/DELETE JSON client).
   - **Knowledge, Tasks & Memory**: `rag_ingest` (index local files/directories or text into Qdrant), `memory_note` (save/recall long-term facts in Qdrant), `conversation_loader` (list/load saved sessions), `todo_tool` (persistent SQLite todo list & key-value store via `sqlite3`).
   - **Developer, Files & Utilities**: `file_editor` (scoped write/patch inside `working_dir`), `code_search` (regex search across files), `git_tool` (read-only `status`, `diff`, `log`, `branch`), `cargo_tool` (`check`, `test`, `clippy`, `fmt`), `pdf_reader` (`pdftotext` / `pdfinfo`), `archive_tool` (list/extract/create `.zip` & `.tar.gz` with zip-slip checks), `datetime_calc` (local/UTC time, safe math parser, date diffs).
 - **Declarative Prompt & Typed JSON Config** — Agent role and tool rules live in [`AGENT.md`](./AGENT.md); runtime settings are validated in [`agent_settings.json`](./agent_settings.json).
@@ -52,32 +52,33 @@ rust-ai/
     │       └── qdrant_db/vector_store.rs       # QdrantStore gRPC implementation
     ├── tools.rs                                # Tools module exports
     └── tools/
-        ├── interface.rs                        # Async AiTool trait, clamp_output, shared HTTP & blocking cmd helpers
-        ├── factory.rs                          # ToolFactory registry
-        ├── archive_tool.rs                     # .zip / .tar.gz list, safe extract, create
-        ├── browser_tool.rs                     # Headless Chrome DOM dump & CDP WebSocket control
-        ├── cargo_tool.rs                       # Workspace cargo check/test/clippy/fmt
-        ├── clipboard_tool.rs                   # System clipboard read/write
-        ├── code_search_tool.rs                 # Regex code search
-        ├── command_tool.rs                     # Allowlisted shell command execution
-        ├── conversation_loader_tool.rs         # Saved session list & loader
-        ├── datetime_calc_tool.rs               # Local/UTC time, math evaluator, date diff
-        ├── device_diagnose_tool.rs             # Health, disk usage, battery, services, logs, ports
-        ├── device_explorer_tool.rs             # Bounded filesystem explorer
-        ├── device_info_tool.rs                 # Hardware/OS/GPU/process inspector
-        ├── file_editor_tool.rs                 # Scoped file write & patch
-        ├── git_tool.rs                         # Read-only git inspector
-        ├── http_request_tool.rs                # HTTP/JSON API client
-        ├── memory_note_tool.rs                 # Save/recall long-term facts in Qdrant
-        ├── net_diag_tool.rs                    # DNS, TCP port check, ping, Wi-Fi, IP
-        ├── notify_tool.rs                      # Linux desktop notifications (notify-send)
-        ├── package_tool.rs                     # Read-only pacman / dpkg package & cache inspector
-        ├── pdf_reader_tool.rs                  # Local PDF text/metadata extractor (pdftotext/pdfinfo)
-        ├── process_tool.rs                     # Process inspection & systemd unit logs
-        ├── rag_ingest_tool.rs                  # Index files/text into Qdrant RAG
-        ├── scraper_tool.rs                     # Web page <main> fetch & HTML-to-text extractor
-        ├── todo_sqlite_tool.rs                 # Persistent SQLite todo list & KV store
-        └── web_search_tool.rs                  # Concurrent meta-search (DDG Lite, Bing, Google News, Wikipedia)
+        ├── interface.rs                        # Segregated AiTool & DomRenderer traits (ISP + DIP)
+        ├── shared.rs                           # Shared clamp_output, HTTP client, blocking cmd & HTML cleaner
+        ├── factory.rs                          # ToolFactory DI registry & alias resolver
+        ├── archive/mod.rs                      # .zip / .tar.gz list, safe extract, create
+        ├── browser/{mod.rs, cdp.rs}            # Headless Chrome DOM dump & CDP WebSocket client
+        ├── cargo/mod.rs                        # Workspace cargo check/test/clippy/fmt
+        ├── clipboard/mod.rs                    # System clipboard read/write
+        ├── code_search/mod.rs                  # Regex code search
+        ├── command/mod.rs                      # Allowlisted shell command execution
+        ├── conversation_loader/mod.rs          # Saved session list & loader
+        ├── datetime_calc/{mod.rs, parser.rs}   # Local/UTC time, math parser/eval, date diff
+        ├── device_diagnose/mod.rs              # Health, disk usage, battery, services, logs, ports
+        ├── device_explorer/mod.rs              # Bounded filesystem explorer
+        ├── device_info/mod.rs                  # Hardware/OS/GPU/process inspector
+        ├── file_editor/mod.rs                  # Scoped file write & patch
+        ├── git/mod.rs                          # Read-only git inspector
+        ├── http_request/mod.rs                 # HTTP/JSON API client
+        ├── memory_note/mod.rs                  # Save/recall long-term facts in Qdrant
+        ├── net_diag/mod.rs                     # DNS, TCP port check, ping, Wi-Fi, IP
+        ├── notify/mod.rs                       # Linux desktop notifications (notify-send)
+        ├── package/mod.rs                      # Read-only pacman / dpkg package & cache inspector
+        ├── pdf_reader/mod.rs                   # Local PDF text/metadata extractor (pdftotext/pdfinfo)
+        ├── process/mod.rs                      # Process inspection & systemd unit logs
+        ├── rag_ingest/mod.rs                   # Index files/text into Qdrant RAG
+        ├── scraper/mod.rs                      # Web page fetch + injected DomRenderer JS fallback
+        ├── todo_sqlite/mod.rs                  # Persistent SQLite todo list & KV store
+        └── web_search/{mod.rs, parsers.rs}     # Concurrent Google & Bing search + parsers
 ```
 
 ---
@@ -256,12 +257,15 @@ cd ai-agent-local
    - `model.model_dir` & `model.model_files` — directory and filename(s) of your `.gguf` model.
    - `model.context_window` & `model.max_output_tokens` — token window and generation cap (`prompt.token_budget` must sum to ≤ `context_window`).
    - `model.lazy_load` — load weights on first prompt (`true`) or immediately at startup (`false`).
-   - `thinking.enabled` / `thinking.stream_reasoning` — toggle Qwen3 `<think>` reasoning and live streaming.
+   - `thinking.enabled` / `thinking.stream_reasoning` — toggle adaptive Qwen3 `<think>` reasoning (runs on tool-result analysis while keeping Step 0 tool picking fast) and live reasoning streaming.
+   - `sampling.*` — tuned for reliable JSON tool plans (`temperature: 0.3`, `min_p: 0.05`, `presence_penalty: 0.1`).
    - `prompt.system_prompt_file` / `prompt.initial_prompt` — external markdown prompt ([`AGENT.md`](./AGENT.md)) or inline fallback system prompt, plus `token_budget` allocation.
    - `embedding.*` — local ONNX embedding paths (`model_dir`, `model_file`, `tokenizer_file`, `onnx_runtime_lib`), `dimensions` (`768`), prefixes (`search_query: ` / `search_document: `), and thread count.
    - `memory.*` — Qdrant endpoint (`http://localhost:6334`), `collection_name`, `vector_size` (must match `embedding.dimensions`), `top_k`, `score_threshold`, and chunking settings.
    - `tools.*` — `enabled` list (24 tools), command allowlist/blocklist, HTTP scraper limits, and filesystem explorer bounds.
-3. **Validate your config**:
+3. **Debug Tool Outputs**:
+   Every tool call writes untruncated timestamps, params, duration, status, and output to `data/logs/tools.log` and `data/logs/<tool_name>.log`.
+4. **Validate your config**:
    ```bash
    cargo test config::tests
    ```
@@ -313,7 +317,7 @@ Every subsystem is decoupled behind a Rust trait, so you can swap or add impleme
 
 ### 1. Add a New Tool (`AiTool`)
 
-1. **Create a new module** under `src/tools/` (for example `src/tools/my_tool.rs`) implementing [`AiTool`](./src/tools/interface.rs):
+1. **Create a new tool folder** under `src/tools/` (for example `src/tools/my_tool/mod.rs`) implementing [`AiTool`](./src/tools/interface.rs):
    ```rust
    use crate::tools::interface::{AiTool, ToolFuture};
 

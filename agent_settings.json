@@ -15,21 +15,21 @@
     "lazy_load": false,
     "with_logging": false,
     "context_window": 4096,
-    "max_output_tokens": 768,
+    "max_output_tokens": 1024,
     "prefix_cache_n": 16
   },
   "thinking": {
-    "enabled": false,
-    "stream_reasoning": false,
+    "enabled": true,
+    "stream_reasoning": true,
     "max_thinking_tokens": 256
   },
   "sampling": {
-    "temperature": 0.6,
-    "top_p": 0.95,
+    "temperature": 0.3,
+    "top_p": 0.9,
     "top_k": 20,
-    "min_p": 0.0,
+    "min_p": 0.05,
     "frequency_penalty": 0.0,
-    "presence_penalty": 0.0,
+    "presence_penalty": 0.1,
     "stop_tokens": []
   },
   "prompt": {
