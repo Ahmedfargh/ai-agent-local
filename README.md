@@ -35,7 +35,12 @@ rust-ai/
     ├── agent.rs                                # Agent module exports
     ├── agent/
     │   ├── interface.rs                        # AgentInterface trait & PlanStep / AgentOutput
-    │   └── core.rs                             # AgentCore orchestrator, semantic routing, parallel tool loop
+    │   ├── core.rs                             # AgentCore orchestrator & streaming loop
+    │   ├── parser.rs                           # Multi-format JSON / <tool_call> parser & retry checks
+    │   ├── prompt.rs                           # System/user/followup prompts & history trimming
+    │   ├── router.rs                           # Semantic + keyword hybrid ToolRouter
+    │   ├── runner.rs                           # Parallel ToolRunner, timeouts, URL guard & debug logs
+    │   └── thinking.rs                         # Chunk-safe ThinkFilter & strip_think helper
     ├── interference_engines.rs                 # Inference module exports
     ├── interference_engines/
     │   ├── interfernce_interface.rs            # InterfenceEngine trait & BoxStream alias
