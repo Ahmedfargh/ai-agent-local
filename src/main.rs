@@ -10,7 +10,7 @@ pub mod tools;
 
 use crate::agent::core::AgentCore;
 use crate::config::AgentSettings;
-use crate::interference_engines::mistralrs_engine::mistral_engine::MistralEngine;
+use crate::interference_engines::ActiveEngine;
 use crate::rag::pipeline::RagPipeline;
 use crate::tools::factory::ToolFactory;
 
@@ -19,7 +19,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let settings = AgentSettings::load_default()?;
     println!("{} v{} ready", settings.agent.name, settings.agent.version);
 
-    let engine = MistralEngine::from_config(&settings.model);
+    let engine = ActiveEngine::from_config(&settings.model);
     let rag = if settings.memory.rag_enabled {
         Some(Arc::new(RagPipeline::from_settings(&settings)?))
     } else {

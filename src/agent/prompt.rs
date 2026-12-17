@@ -1,6 +1,5 @@
-use mistralrs::TextMessageRole;
-
 use crate::config::AgentSettings;
+use crate::interference_engines::interfernce_interface::ChatRole;
 use crate::tools::factory::ToolFactory;
 
 pub fn build_static_system_prompt(settings: &AgentSettings, tools: &ToolFactory) -> String {
@@ -75,9 +74,9 @@ pub fn build_followup_prompt(
 }
 
 pub fn trim_history_to_budget(
-    history: &[(TextMessageRole, String)],
+    history: &[(ChatRole, String)],
     max_chars: usize,
-) -> Vec<(TextMessageRole, String)> {
+) -> Vec<(ChatRole, String)> {
     let mut kept = Vec::new();
     let mut used = 0;
 
@@ -120,9 +119,9 @@ mod tests {
     #[test]
     fn trims_oldest_history_beyond_char_budget() {
         let history = vec![
-            (TextMessageRole::User, "a".repeat(20)),
-            (TextMessageRole::Assistant, "b".repeat(20)),
-            (TextMessageRole::User, "c".repeat(10)),
+            (ChatRole::User, "a".repeat(20)),
+            (ChatRole::Assistant, "b".repeat(20)),
+            (ChatRole::User, "c".repeat(10)),
         ];
         let trimmed = trim_history_to_budget(&history, 30);
         assert_eq!(trimmed.len(), 2);

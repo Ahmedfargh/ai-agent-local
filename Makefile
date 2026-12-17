@@ -8,7 +8,7 @@ QDRANT_NAME ?= rust-ai-qdrant
 QDRANT_IMG  ?= qdrant/qdrant:latest
 QDRANT_DATA ?= $(CURDIR)/qdrant_storage
 
-.PHONY: help run run-dev build build-dev check test test-config fmt lint clean disk qdrant-up qdrant-down
+.PHONY: help run run-dev build build-dev check test test-release test-config fmt lint clean disk qdrant-up qdrant-down
 
 help: ## Show available targets
 	@echo "rust-ai Makefile targets:"
@@ -32,6 +32,9 @@ check: ## Fast type & borrow check without linking
 
 test: ## Run all unit & integration tests
 	CARGO_TARGET_DIR="$(TARGET_DIR)" $(CARGO) test
+
+test-release: ## Run all unit & integration tests in optimized release mode
+	CARGO_TARGET_DIR="$(TARGET_DIR)" RUSTFLAGS="$(RUSTFLAGS)" $(CARGO) test --release
 
 test-config: ## Validate agent_settings.json against src/config.rs
 	CARGO_TARGET_DIR="$(TARGET_DIR)" $(CARGO) test config::tests

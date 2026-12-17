@@ -1,8 +1,7 @@
 use std::ops::Deref;
-use std::sync::{Arc, mpsc};
+use std::sync::Arc;
 
 use futures_util::StreamExt;
-use mistralrs::{ChatCompletionChunkResponse, ChunkChoice, Delta, Response, TextMessageRole};
 
 use crate::agent::interface::{AgentInterface, AgentOutput, PlanStep};
 use crate::agent::parser::{
@@ -18,21 +17,23 @@ use crate::agent::runner::{
 };
 use crate::agent::thinking::{strip_think, ThinkFilter};
 use crate::config::AgentSettings;
-use crate::interference_engines::interfernce_interface::InterfenceEngine;
+use crate::interference_engines::interfernce_interface::{
+    ChatRole, InferenceRequest, InterfenceEngine, StreamDelta,
+};
 use crate::rag::embedding::interface::embedding_trait::EmbeddingTrait;
 use crate::rag::pipeline::RagPipeline;
 use crate::rag::vector_store::interface::VectorStore;
 use crate::tools::factory::ToolFactory;
-use std::thread;
+
 pub struct AgentCore<I, E, V> {
     engine: I,
     rag: Option<Arc<RagPipeline<E, V>>>,
     tools: ToolFactory,
     router: ToolRouter,
     settings: AgentSettings,
-    /// Precomputed, immutable across turns so `mistralrs` KV prefix caching hits every time.
+    /// Precomputed, immutable across turns so KV prefix caching hits every time.
     static_system_prompt: String,
-    history: Vec<(TextMessageRole, String)>,
+    history: Vec<(ChatRole, String)>,
     recent_urls: Vec<String>,
     initialized: bool,
     rag_ready: bool,
@@ -96,13 +97,12 @@ where
 
         // Pre-warm KV prefix cache for the static system prompt (1 token only).
         if self.settings.model.prefix_cache_n.is_some() {
-            let warmup_req = self
-                .settings
-                .build_chat_request(
-                    &self.static_system_prompt,
-                    &[(TextMessageRole::User, ".".to_string())],
-                )
-                .set_sampler_max_len(1);
+            let mut warmup_req = self.settings.build_inference_request(
+                &self.static_system_prompt,
+                &[(ChatRole::User, ".".to_string())],
+                self.settings.thinking.enabled,
+            );
+            warmup_req.max_output_tokens = 1;
             if let Ok(mut stream) = self.engine.infer(warmup_req).await {
                 while stream.next().await.is_some() {}
             }
@@ -124,27 +124,23 @@ where
         let settings_clone=self.settings.clone();
         let query_vec_own=query_vec.clone();
         let prompt_own=prompt.to_string();
-        let rag_future = tokio::spawn(async move{
-            let rag_opt = rag;
-            let rag_ready = rag_read_clone;
+        let rag_future = tokio::spawn(async move {
+            let Some(rag) = rag else {
+                return String::new();
+            };
+            if !rag_read_clone {
+                return String::new();
+            }
             let rag_budget = settings_clone.prompt.token_budget.rag_context;
-            async move {
-                let Some(rag) = rag_opt else {
-                    return String::new();
-                };
-                if !rag_ready {
-                    return String::new();
-                }
-                match query_vec_own {
-                    Some(vec) => rag
-                        .retrieve_context_with_vec(vec, rag_budget)
-                        .await
-                        .unwrap_or_default(),
-                    None => rag
-                        .retrieve_context(&prompt_own, rag_budget)
-                        .await
-                        .unwrap_or_default(),
-                }
+            match query_vec_own {
+                Some(vec) => rag
+                    .retrieve_context_with_vec(vec, rag_budget)
+                    .await
+                    .unwrap_or_default(),
+                None => rag
+                    .retrieve_context(&prompt_own, rag_budget)
+                    .await
+                    .unwrap_or_default(),
             }
         });
         
@@ -174,13 +170,13 @@ where
         };
 
         let today = chrono::Local::now().format("%Y-%m-%d (%A)").to_string();
-        let rag_ctx = rag_future.await.unwrap().await;
-        let active_tools = active_tools_features.await.unwrap();
+        let rag_ctx = rag_future.await.unwrap_or_default();
+        let active_tools = active_tools_features.await.unwrap_or_default();
         let user_turn = build_user_turn(&today, &active_tools, &visible_urls, &rag_ctx, prompt);
 
         let max_obs_chars = self.settings.prompt.token_budget.user_and_observations * 4;
         let mut messages = trim_history_to_budget(&self.history, max_obs_chars);
-        messages.push((TextMessageRole::User, user_turn));
+        messages.push((ChatRole::User, user_turn));
 
         let mut answer = String::new();
         let mut last_plan_key = String::new();
@@ -190,10 +186,11 @@ where
             self.settings.thinking.enabled && self.tools.tool_entries().is_empty();
 
         for step_idx in 0..self.settings.operations.max_plan_steps {
-            let req = self
-                .settings
-                .build_chat_request(&self.static_system_prompt, &messages)
-                .enable_thinking(step_thinking);
+            let req = self.settings.build_inference_request(
+                &self.static_system_prompt,
+                &messages,
+                step_thinking,
+            );
             let raw = self.stream_reply(req, &mut on_token).await?;
             step_thinking = self.settings.thinking.enabled;
 
@@ -207,9 +204,9 @@ where
                     if needs_retry {
                         parse_retries += 1;
                         step_thinking = false;
-                        messages.push((TextMessageRole::Assistant, raw));
+                        messages.push((ChatRole::Assistant, raw));
                         messages.push((
-                            TextMessageRole::User,
+                            ChatRole::User,
                             "Do NOT describe your plan in text or output broken JSON. If calling a tool, reply ONLY with valid JSON: {\"type\":\"plan\",\"steps\":[{\"tool\":\"<name>\",\"params\":{...}}]}. Otherwise give the direct final answer.".to_string(),
                         ));
                         continue;
@@ -223,23 +220,24 @@ where
                         && step_idx + 1 < self.settings.operations.max_plan_steps
                     {
                         step_thinking = false;
-                        messages.push((TextMessageRole::Assistant, raw));
+                        messages.push((ChatRole::Assistant, raw));
                         messages.push((
-                            TextMessageRole::User,
+                            ChatRole::User,
                             "Do NOT repeat the exact same tool call. If the page needs JavaScript, call browser_tool(action=\"dom\", url=...) instead, try a different URL from web_search, or answer in plain text summarizing what you already found and why anything is missing.".to_string(),
                         ));
                         continue;
                     }
                     if step_idx + 1 == self.settings.operations.max_plan_steps {
-                        messages.push((TextMessageRole::Assistant, raw));
+                        messages.push((ChatRole::Assistant, raw));
                         messages.push((
-                            TextMessageRole::User,
+                            ChatRole::User,
                             "No more tool calls allowed. Summarize what the previous tool outputs actually contained and explain clearly if any details were unavailable. Reply ONLY in plain text (no JSON).".to_string(),
                         ));
-                        let final_req = self
-                            .settings
-                            .build_chat_request(&self.static_system_prompt, &messages)
-                            .enable_thinking(false);
+                        let final_req = self.settings.build_inference_request(
+                            &self.static_system_prompt,
+                            &messages,
+                            false,
+                        );
                         answer = strip_think(&self.stream_reply(final_req, &mut on_token).await?);
                         break;
                     }
@@ -272,21 +270,22 @@ where
                         step_res.has_scraped_page,
                         has_more_steps,
                     );
-                    messages.push((TextMessageRole::Assistant, raw));
-                    messages.push((TextMessageRole::User, followup));
+                    messages.push((ChatRole::Assistant, raw));
+                    messages.push((ChatRole::User, followup));
                 }
             }
         }
 
         if answer.trim().is_empty() && self.settings.thinking.enabled {
             messages.push((
-                TextMessageRole::User,
+                ChatRole::User,
                 "Reply immediately with your concise final answer or JSON tool plan without thinking.".to_string(),
             ));
-            let recovery_req = self
-                .settings
-                .build_chat_request(&self.static_system_prompt, &messages)
-                .enable_thinking(false);
+            let recovery_req = self.settings.build_inference_request(
+                &self.static_system_prompt,
+                &messages,
+                false,
+            );
             let recovered = self.stream_reply(recovery_req, &mut on_token).await?;
             answer = match parse_output(&recovered) {
                 AgentOutput::Final(t) => strip_think(&t),
@@ -339,10 +338,8 @@ where
     }
 
     fn push_history(&mut self, prompt: &str, answer: &str) {
-        self.history
-            .push((TextMessageRole::User, prompt.to_string()));
-        self.history
-            .push((TextMessageRole::Assistant, answer.to_string()));
+        self.history.push((ChatRole::User, prompt.to_string()));
+        self.history.push((ChatRole::Assistant, answer.to_string()));
         let max_msgs = self.settings.memory.recent_turns_window * 2;
         if max_msgs > 0 && self.history.len() > max_msgs {
             let drop_n = self.history.len() - max_msgs;
@@ -352,7 +349,7 @@ where
 
     async fn stream_reply<F>(
         &self,
-        req: mistralrs::RequestBuilder,
+        req: InferenceRequest,
         on_token: &mut F,
     ) -> Result<String, String>
     where
@@ -364,48 +361,34 @@ where
         let mut announced_think = false;
         let stream_reasoning = self.settings.thinking.stream_reasoning;
 
-        while let Some(chunk) = stream.next().await {
-            match chunk {
-                Response::Chunk(ChatCompletionChunkResponse { choices, .. }) => {
-                    if let Some(ChunkChoice {
-                        delta:
-                            Delta {
-                                content,
-                                reasoning_content,
-                                ..
-                            },
-                        ..
-                    }) = choices.first()
-                    {
-                        if let Some(r) = reasoning_content.as_deref().filter(|s| !s.is_empty()) {
-                            if stream_reasoning {
-                                on_token(r);
-                            } else if !announced_think {
-                                announced_think = true;
-                                eprintln!("[thinking...]");
-                            }
-                        }
-                        if let Some(c) = content.as_deref().filter(|s| !s.is_empty()) {
-                            full.push_str(c);
-                            if stream_reasoning {
-                                on_token(c);
-                            } else {
-                                let (visible, entered_think) = think_filter.push(c);
-                                if entered_think && !announced_think {
-                                    announced_think = true;
-                                    eprintln!("[thinking...]");
-                                }
-                                if !visible.is_empty() {
-                                    on_token(&visible);
-                                }
-                            }
-                        }
+        while let Some(item) = stream.next().await {
+            let StreamDelta {
+                content,
+                reasoning_content,
+            } = item?;
+
+            if let Some(r) = reasoning_content.as_deref().filter(|s| !s.is_empty()) {
+                if stream_reasoning {
+                    on_token(r);
+                } else if !announced_think {
+                    announced_think = true;
+                    eprintln!("[thinking...]");
+                }
+            }
+            if let Some(c) = content.as_deref().filter(|s| !s.is_empty()) {
+                full.push_str(c);
+                if stream_reasoning {
+                    on_token(c);
+                } else {
+                    let (visible, entered_think) = think_filter.push(c);
+                    if entered_think && !announced_think {
+                        announced_think = true;
+                        eprintln!("[thinking...]");
+                    }
+                    if !visible.is_empty() {
+                        on_token(&visible);
                     }
                 }
-                Response::InternalError(e) => return Err(format!("Internal error: {e}")),
-                Response::ValidationError(e) => return Err(format!("Validation error: {e}")),
-                Response::ModelError(m, _) => return Err(format!("Model error: {m}")),
-                _ => {}
             }
         }
 

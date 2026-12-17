@@ -1,6 +1,13 @@
+use futures_util::StreamExt;
+use mistralrs::{
+    ChatCompletionChunkResponse, ChunkChoice, Delta, GgufModelBuilder, RequestBuilder, Response,
+    StopTokens, TextMessageRole,
+};
+
 use crate::config::ModelConfig;
-use crate::interference_engines::interfernce_interface::{BoxStream, InterfenceEngine};
-use mistralrs::{GgufModelBuilder, RequestBuilder, Response};
+use crate::interference_engines::interfernce_interface::{
+    BoxStream, ChatRole, InferenceRequest, InterfenceEngine, StreamDelta,
+};
 
 pub struct MistralEngine {
     model: Option<mistralrs::Model>,
@@ -41,18 +48,63 @@ impl InterfenceEngine for MistralEngine {
         Ok(self.model_loaded)
     }
 
-    async fn infer(&self, data: RequestBuilder) -> Result<BoxStream<'_, Response>, Self::Error> {
+    async fn infer(
+        &self,
+        req: InferenceRequest,
+    ) -> Result<BoxStream<'_, Result<StreamDelta, Self::Error>>, Self::Error> {
         let model = self
             .model
             .as_ref()
             .ok_or_else(|| "Model is not loaded; call load_model() first".to_string())?;
 
+        let mut builder = RequestBuilder::new()
+            .enable_thinking(req.enable_thinking)
+            .set_sampler_max_len(req.max_output_tokens)
+            .set_sampler_temperature(req.temperature)
+            .set_sampler_topp(req.top_p)
+            .set_sampler_topk(req.top_k)
+            .set_sampler_minp(req.min_p)
+            .set_sampler_frequency_penalty(req.frequency_penalty)
+            .set_sampler_presence_penalty(req.presence_penalty);
+
+        if !req.stop_tokens.is_empty() {
+            builder = builder.set_sampler_stop_toks(StopTokens::Seqs(req.stop_tokens));
+        }
+        if !req.system_prompt.trim().is_empty() {
+            builder = builder.add_message(TextMessageRole::System, req.system_prompt);
+        }
+        for (role, content) in req.messages {
+            let r = match role {
+                ChatRole::System => TextMessageRole::System,
+                ChatRole::User => TextMessageRole::User,
+                ChatRole::Assistant => TextMessageRole::Assistant,
+            };
+            builder = builder.add_message(r, content);
+        }
+
         let stream = model
-            .stream_chat_request(data)
+            .stream_chat_request(builder)
             .await
             .map_err(|e| e.to_string())?;
 
-        Ok(Box::pin(stream))
+        let mapped = stream.filter_map(|chunk| async move {
+            match chunk {
+                Response::Chunk(ChatCompletionChunkResponse { choices, .. }) => {
+                    choices.first().map(|ChunkChoice { delta: Delta { content, reasoning_content, .. }, .. }| {
+                        Ok(StreamDelta {
+                            content: content.clone(),
+                            reasoning_content: reasoning_content.clone(),
+                        })
+                    })
+                }
+                Response::InternalError(e) => Some(Err(format!("Internal error: {e}"))),
+                Response::ValidationError(e) => Some(Err(format!("Validation error: {e}"))),
+                Response::ModelError(m, _) => Some(Err(format!("Model error: {m}"))),
+                _ => None,
+            }
+        });
+
+        Ok(Box::pin(mapped))
     }
 }
 

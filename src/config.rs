@@ -5,6 +5,8 @@ use std::path::{Path, PathBuf};
 use mistralrs::{RequestBuilder, StopTokens, TextMessageRole};
 use serde::{Deserialize, Serialize};
 
+use crate::interference_engines::interfernce_interface::{ChatRole, InferenceRequest};
+
 pub const DEFAULT_SETTINGS_PATH: &str = "agent_settings.json";
 
 #[derive(Debug)]
@@ -366,6 +368,28 @@ impl AgentSettings {
         }
 
         req
+    }
+
+    /// Build an engine-agnostic `InferenceRequest` for any `InterfenceEngine` implementation.
+    pub fn build_inference_request(
+        &self,
+        system_prompt: &str,
+        messages: &[(ChatRole, String)],
+        enable_thinking: bool,
+    ) -> InferenceRequest {
+        InferenceRequest {
+            system_prompt: system_prompt.to_string(),
+            messages: messages.to_vec(),
+            max_output_tokens: self.model.max_output_tokens,
+            temperature: self.sampling.temperature,
+            top_p: self.sampling.top_p,
+            top_k: self.sampling.top_k,
+            min_p: self.sampling.min_p,
+            frequency_penalty: self.sampling.frequency_penalty,
+            presence_penalty: self.sampling.presence_penalty,
+            enable_thinking,
+            stop_tokens: self.sampling.stop_tokens.clone(),
+        }
     }
 
     /// Build a `mistralrs::RequestBuilder` for a full system prompt + message sequence.

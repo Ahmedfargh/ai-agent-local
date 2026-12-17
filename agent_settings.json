@@ -5,7 +5,7 @@
     "role": "Local Rust AI assistant with RAG memory and tool execution"
   },
   "model": {
-    "engine": "mistralrs",
+    "engine": "llamacpp",
     "model_dir": "/home/ahmed/Downloads",
     "model_files": [
       "Qwen3-4B-Q4_K_M.gguf"

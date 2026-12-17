@@ -1,12 +1,12 @@
 # ai-agent-local (`rust-ai`)
 
-A local-first AI agent written in **Rust**, powered by quantized GGUF models via [`mistral.rs`](https://github.com/EricLBuehler/mistral.rs), designed for **RAG memory (Qdrant)**, **semantic tool routing**, **streaming responses**, and **24 extensible async tools** — with zero cloud API dependencies.
+A local-first AI agent written in **Rust**, powered by quantized GGUF models via [`llama-cpp-2`](https://github.com/utilityai/llama-cpp-rs) (`LlamaCppEngine`, default) or [`mistral.rs`](https://github.com/EricLBuehler/mistral.rs) (`MistralEngine`), designed for **RAG memory (Qdrant)**, **semantic tool routing**, **streaming responses**, and **24 extensible async tools** — with zero cloud API dependencies.
 
 ---
 
 ## Features
 
-- **Local Quantized LLM Inference** — Runs quantized `.gguf` models (e.g. `Qwen3-4B-Q4_K_M.gguf`) directly in-process via `mistralrs` behind `InterfenceEngine` (`MistralEngine`), with KV prefix-cache warmup (`prefix_cache_n`).
+- **Local Quantized LLM Inference** — Runs quantized `.gguf` models (e.g. `Qwen3-4B-Q4_K_M.gguf`) directly in-process via `llama-cpp-2` (`LlamaCppEngine`) or `mistralrs` (`MistralEngine`) behind `InterfenceEngine` and `ActiveEngine`, selectable via `"engine"` in `agent_settings.json`.
 - **Local ONNX Embeddings (`nomic-embed-text-v1.5`)** — Runs `model-int8.onnx` locally via `ort 2.0` (`load-dynamic`) + `tokenizers`, with masked mean pooling, LayerNorm, and L2 normalization behind `EmbeddingTrait`.
 - **Qdrant RAG Pipeline & Semantic Tool Routing** — `RagPipeline` composes `EmbeddingTrait` + `VectorStore` (`QdrantStore` via gRPC) for document chunking/ingestion and token-budgeted context retrieval. `AgentCore` reuses a single per-turn ONNX query embedding for both Qdrant RAG and top-K tool selection (keeping the static prompt compact at ~600 tokens).
 - **SOLID Agent Core & Parallel Tool Loop** — `AgentCore` implements `AgentInterface`, orchestrating [`AGENT.md`](./AGENT.md) role instructions, date-aware turns, adaptive `<think>` reasoning (fast Step 0 tool planning, reasoning over tool results on Step 1+), multi-format `<tool_call>`/JSON plan parsing with retries and URL-guess guards, parallel `join_all` tool execution, `tool_timeout_secs` enforcement, and per-tool debug logging (`data/logs/tools.log` & `data/logs/<tool>.log`).
@@ -363,13 +363,14 @@ Every subsystem is decoupled behind a Rust trait, so you can swap or add impleme
 
 ### 2. Add a New Inference Engine (`InterfenceEngine`)
 
-Swap out `MistralEngine` (for example, to plug in `llama-server`, `llama-cpp-2`, `vLLM`, or an OpenAI-compatible endpoint):
+Swap out `LlamaCppEngine` / `MistralEngine` (for example, to plug in `llama-server`, `vLLM`, or an OpenAI-compatible endpoint):
 
-1. **Create a new module** under `src/interference_engines/` (e.g. `src/interference_engines/llamacpp_engine.rs`) and export it in [`src/interference_engines.rs`](./src/interference_engines.rs).
+1. **Create a new module** under `src/interference_engines/` (e.g. `src/interference_engines/vllm_engine.rs`) and export it in [`src/interference_engines.rs`](./src/interference_engines.rs).
 2. **Implement [`InterfenceEngine`](./src/interference_engines/interfernce_interface.rs)**:
    ```rust
-   use crate::interference_engines::interfernce_interface::{BoxStream, InterfenceEngine};
-   use mistralrs::{RequestBuilder, Response};
+   use crate::interference_engines::interfernce_interface::{
+       BoxStream, InferenceRequest, InterfenceEngine, StreamDelta,
+   };
 
    pub struct CustomEngine { /* client, URL, model state */ }
 

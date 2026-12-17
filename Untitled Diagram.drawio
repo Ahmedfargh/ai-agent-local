@@ -155,7 +155,7 @@
         <mxCell id="p2-inf-m3" parent="p2-inference-engine" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;fontColor=#b45309;" value="+ unload_model(): Result&amp;lt;bool, Err&amp;gt;  (free VRAM/RAM)" vertex="1">
           <mxGeometry height="25" width="400" y="148" as="geometry" />
         </mxCell>
-        <mxCell id="p2-mistral-engine" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=32;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;rounded=1;arcSize=8;swimlaneFillColor=#ffffff;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;shadow=1;" value="MistralEngine" vertex="1">
+        <mxCell id="p2-mistral-engine" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=32;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;rounded=1;arcSize=8;swimlaneFillColor=#ffffff;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;shadow=1;" value="ActiveEngine (LlamaCppEngine | MistralEngine)" vertex="1">
           <mxGeometry height="116" width="400" x="60" y="750" as="geometry" />
         </mxCell>
         <mxCell id="p2-mistral-m1" parent="p2-mistral-engine" style="text;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=10;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;" value="+ load_model(): Result&amp;lt;bool, Err&amp;gt;  (Qwen3-4B GGUF)" vertex="1">
@@ -428,7 +428,7 @@
         <mxCell id="p3-load-model" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;shadow=1;" value="&lt;b&gt;Ensure Model Loaded&lt;/b&gt;&lt;br&gt;Lazy-load quantized Qwen 4B via &lt;b&gt;load_model()&lt;/b&gt; if not in memory" vertex="1">
           <mxGeometry height="52" width="470" x="265" y="678" as="geometry" />
         </mxCell>
-        <mxCell id="p3-infer" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;strokeWidth=2;fontFamily=Helvetica;fontSize=12;shadow=1;" value="&lt;b&gt;Run Inference &amp;amp; Parse Output&lt;/b&gt;&lt;br&gt;&lt;b&gt;MistralEngine::infer(prompt)&lt;/b&gt; → parse &amp;amp; validate structured response" vertex="1">
+        <mxCell id="p3-infer" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;strokeWidth=2;fontFamily=Helvetica;fontSize=12;shadow=1;" value="&lt;b&gt;Run Inference &amp;amp; Parse Output&lt;/b&gt;&lt;br&gt;&lt;b&gt;ActiveEngine::infer(InferenceRequest)&lt;/b&gt; → parse &amp;amp; validate structured response" vertex="1">
           <mxGeometry height="60" width="470" x="265" y="764" as="geometry" />
         </mxCell>
         <mxCell id="p3-parse-retry" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;strokeWidth=1.5;dashed=1;fontFamily=Helvetica;fontSize=11;shadow=1;" value="&lt;b&gt;Parse Error?&lt;/b&gt;&lt;br&gt;Retry w/ schema hint&lt;br&gt;&lt;i&gt;(max 2 retries)&lt;/i&gt;" vertex="1">
