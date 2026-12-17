@@ -2,7 +2,7 @@ use crate::rag::embedding::interface::embedding_trait::EmbeddingTrait;
 
 pub const SEMANTIC_ROUTING_THRESHOLD: usize = 8;
 pub const TOP_TOOLS_K: usize = 6;
-
+#[derive(Clone)]
 pub struct ToolEmbedding {
     pub name: String,
     pub schema: String,
@@ -11,7 +11,7 @@ pub struct ToolEmbedding {
 }
 
 /// Semantic + keyword hybrid router that narrows large toolsets down to the top-K relevant schemas.
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub struct ToolRouter {
     entries: Vec<ToolEmbedding>,
 }

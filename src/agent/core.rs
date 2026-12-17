@@ -1,3 +1,4 @@
+use std::ops::Deref;
 use std::sync::{Arc, mpsc};
 
 use futures_util::StreamExt;
@@ -147,9 +148,19 @@ where
             }
         });
         
-        let rag_ctx = rag_future.await.unwrap().await;
-        print!("{}",rag_ctx);
-        let active_tools = self.select_active_tools(prompt, query_vec.as_deref());
+        let query_vec_own=query_vec.clone();
+        let prompt_own=prompt.to_string();
+        let router_clone=self.router.clone();
+        let settings_clone: AgentSettings=self.settings.clone();
+        let active_tools_features= tokio::spawn(async move{
+             match (query_vec_own, router_clone.is_empty()) {
+                (Some(query_vec_own), false) if settings_clone.prompt.include_tool_schemas => {
+                    router_clone.select(prompt_own.as_str(), query_vec_own.deref(), TOP_TOOLS_K)
+                }
+                _ => Vec::new(),
+            }
+        });
+        // let rag_ctx = rag_future.await.unwrap().await;
 
         let mut allowed_urls = self.recent_urls.clone();
         let prompt_urls = extract_urls(prompt);
@@ -163,6 +174,8 @@ where
         };
 
         let today = chrono::Local::now().format("%Y-%m-%d (%A)").to_string();
+        let rag_ctx = rag_future.await.unwrap().await;
+        let active_tools = active_tools_features.await.unwrap();
         let user_turn = build_user_turn(&today, &active_tools, &visible_urls, &rag_ctx, prompt);
 
         let max_obs_chars = self.settings.prompt.token_budget.user_and_observations * 4;
