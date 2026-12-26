@@ -1,6 +1,10 @@
 use std::io::{self, Write};
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
+
+use indicatif::{ProgressBar, ProgressStyle};
+use rustyline::error::ReadlineError;
+use rustyline::DefaultEditor;
 
 pub mod agent;
 pub mod config;
@@ -17,7 +21,16 @@ use crate::tools::factory::ToolFactory;
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let settings = AgentSettings::load_default()?;
-    println!("{} v{} ready", settings.agent.name, settings.agent.version);
+    println!("\x1b[1;36m╭──────────────────────────────────────────╮\x1b[0m");
+    println!(
+        "\x1b[1;36m│\x1b[0m \x1b[1m{} v{}\x1b[0m  \x1b[2m({} | RAG: {})\x1b[0m",
+        settings.agent.name,
+        settings.agent.version,
+        settings.model.engine,
+        if settings.memory.rag_enabled { "on" } else { "off" }
+    );
+    println!("\x1b[1;36m╰──────────────────────────────────────────╯\x1b[0m");
+    println!("\x1b[2mType 'exit' or 'quit' to leave.\x1b[0m");
 
     let engine = ActiveEngine::from_config(&settings.model);
     let rag = if settings.memory.rag_enabled {
@@ -31,28 +44,44 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     if !settings.model.lazy_load {
         let t_load = Instant::now();
-        print!("Loading model & warming prefix cache...");
-        let _ = io::stdout().flush();
+        let spinner = ProgressBar::new_spinner();
+        spinner.set_style(
+            ProgressStyle::with_template("{spinner:.cyan} {msg}")
+                .unwrap_or_else(|_| ProgressStyle::default_spinner()),
+        );
+        spinner.set_message("Loading model...");
+        spinner.enable_steady_tick(Duration::from_millis(80));
         agent.init().await?;
-        println!(" ready in {:.2}s", t_load.elapsed().as_secs_f32());
+        spinner.finish_and_clear();
+        println!(
+            "\x1b[32m✓\x1b[0m \x1b[2mModel ready in {:.2}s\x1b[0m",
+            t_load.elapsed().as_secs_f32()
+        );
     }
 
-    let mut stdout = io::stdout();
-    let stdin = io::stdin();
-    let mut input = String::new();
+    let mut rl = DefaultEditor::new()?;
 
     loop {
-        print!("\n> ");
-        let _ = stdout.flush();
-        input.clear();
-        if stdin.read_line(&mut input).unwrap_or(0) == 0 {
-            break;
-        }
-        let prompt = input.trim();
+        let line = match rl.readline("\n\x1b[1;36m❯\x1b[0m ") {
+            Ok(line) => line,
+            Err(ReadlineError::Interrupted) => {
+                println!("\x1b[2m(Ctrl+C — type 'exit' or press Ctrl+D to quit)\x1b[0m");
+                continue;
+            }
+            Err(ReadlineError::Eof) => {
+                println!("\x1b[2mGoodbye!\x1b[0m");
+                break;
+            }
+            Err(err) => return Err(err.into()),
+        };
+
+        let prompt = line.trim();
         if prompt.is_empty() {
             continue;
         }
+        let _ = rl.add_history_entry(prompt);
         if prompt.eq_ignore_ascii_case("exit") || prompt.eq_ignore_ascii_case("quit") {
+            println!("\x1b[2mGoodbye!\x1b[0m");
             break;
         }
 
@@ -62,7 +91,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         agent
             .run_streaming(prompt, |text| {
                 if first_token {
-                    eprintln!("[TTFT: {:.2}s]", t_req.elapsed().as_secs_f32());
+                    eprintln!("\x1b[2m[TTFT: {:.2}s]\x1b[0m", t_req.elapsed().as_secs_f32());
+                    print!("\x1b[1;32m◆\x1b[0m ");
                     first_token = false;
                 }
                 print!("{text}");
@@ -70,7 +100,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             })
             .await?;
 
-        println!();
+        println!(
+            "\n\x1b[2m[Done in {:.2}s]\x1b[0m",
+            t_req.elapsed().as_secs_f32()
+        );
     }
 
     Ok(())

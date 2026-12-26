@@ -1,14 +1,16 @@
 use std::num::NonZeroU32;
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use futures_util::stream;
 use llama_cpp_2::context::params::LlamaContextParams;
+use llama_cpp_2::context::session::{LlamaStateSeqFlags, SeqState};
 use llama_cpp_2::llama_backend::LlamaBackend;
 use llama_cpp_2::llama_batch::LlamaBatch;
 use llama_cpp_2::model::params::LlamaModelParams;
 use llama_cpp_2::model::{LlamaChatMessage, LlamaModel};
 use llama_cpp_2::sampling::LlamaSampler;
+use llama_cpp_2::token::LlamaToken;
 use tokio::sync::mpsc;
 
 use crate::config::ModelConfig;
@@ -16,12 +18,20 @@ use crate::interference_engines::interfernce_interface::{
     BoxStream, ChatRole, InferenceRequest, InterfenceEngine, StreamDelta,
 };
 
+struct PrefixCache {
+    tokens: Vec<LlamaToken>,
+    state: SeqState,
+}
+
 pub struct LlamaCppEngine {
     model_path: PathBuf,
     context_window: u32,
     n_threads: i32,
     backend: Option<Arc<LlamaBackend>>,
     model: Option<Arc<LlamaModel>>,
+    prefix_cache: Arc<Mutex<Option<PrefixCache>>>,
+    mmproj_path:Option<PathBuf>,
+    mmproj_model: Option<Arc<LlamaModel>>,
 }
 
 impl LlamaCppEngine {
@@ -40,6 +50,9 @@ impl LlamaCppEngine {
             n_threads,
             backend: None,
             model: None,
+            prefix_cache: Arc::new(Mutex::new(None)),
+            mmproj_path: Some(PathBuf::from(&cfg.model_dir).join("mmproj")),
+            mmproj_model: None,
         }
     }
 
@@ -76,6 +89,23 @@ impl LlamaCppEngine {
         }
         Ok(formatted)
     }
+    async fn load_mmproj_model(&mut self) -> Result<bool, String> {
+        let backend = self.backend.as_ref().unwrap().clone();
+        let ctx = Arc::new(backend);
+        let ctx_clone = ctx.clone();
+        let path = self.mmproj_path.clone().ok_or_else(|| "mmproj path not set".to_string())?;
+        let path_arc=Arc::new(path.clone());
+        let mmproj_model = tokio::task::spawn_blocking(move || -> Result<LlamaModel, String> {
+            let params=LlamaModelParams::default();
+            let model = LlamaModel::load_from_file(ctx_clone.as_ref(), &path, &params)
+                .map_err(|e| format!("Failed loading mmproj '{}': {e}", path_arc.display()))?;
+            Ok(model)
+        })
+        .await
+        .map_err(|e| format!("mmproj model load task failed: {e}"))??;
+        self.mmproj_model = Some(Arc::new(mmproj_model));
+        Ok(true)
+    }
 }
 
 impl InterfenceEngine for LlamaCppEngine {
@@ -101,9 +131,10 @@ impl InterfenceEngine for LlamaCppEngine {
 
         self.backend = Some(Arc::new(backend));
         self.model = Some(Arc::new(model));
+        self.load_mmproj_model().await?;
         Ok(true)
     }
-
+    
     async fn infer(
         &self,
         req: InferenceRequest,
@@ -122,6 +153,7 @@ impl InterfenceEngine for LlamaCppEngine {
         let prompt_str = Self::format_prompt(&model, &req)?;
         let n_ctx = NonZeroU32::new(self.context_window.max(512));
         let n_threads = self.n_threads;
+        let prefix_cache = Arc::clone(&self.prefix_cache);
 
         let (tx, rx) = mpsc::unbounded_channel::<Result<StreamDelta, String>>();
 
@@ -137,9 +169,14 @@ impl InterfenceEngine for LlamaCppEngine {
                     .map_err(|e| format!("Failed creating LlamaContext: {e}"))?;
 
                 let vocab = model.vocab();
-                let tokens = vocab.tokenize(prompt_str.as_bytes(), true, true);
+                let mut tokens = vocab.tokenize(prompt_str.as_bytes(), true, true);
 
                 let n_ctx_limit = ctx.n_ctx() as usize;
+                let max_prompt = n_ctx_limit.saturating_sub(64).max(1);
+                if tokens.len() > max_prompt {
+                    let drop = tokens.len() - max_prompt;
+                    tokens.drain(..drop);
+                }
                 let max_gen = req
                     .max_output_tokens
                     .min(n_ctx_limit.saturating_sub(tokens.len()).max(1));
@@ -147,9 +184,23 @@ impl InterfenceEngine for LlamaCppEngine {
                 let n_batch = 512usize;
                 let mut batch = LlamaBatch::new(n_batch, 1);
                 let last_idx = tokens.len().saturating_sub(1);
-                for (chunk_idx, chunk) in tokens.chunks(n_batch).enumerate() {
+
+                let mut start_pos = 0usize;
+                if let Ok(guard) = prefix_cache.lock() {
+                    if let Some(cached) = guard.as_ref() {
+                        if !cached.tokens.is_empty()
+                            && cached.tokens.len() < tokens.len()
+                            && tokens.starts_with(&cached.tokens)
+                            && ctx.state_seq_set(&cached.state, 0).is_ok()
+                        {
+                            start_pos = cached.tokens.len();
+                        }
+                    }
+                }
+
+                for (chunk_idx, chunk) in tokens[start_pos..].chunks(n_batch).enumerate() {
                     batch.clear();
-                    let base = chunk_idx * n_batch;
+                    let base = start_pos + chunk_idx * n_batch;
                     for (offset, token) in chunk.iter().enumerate() {
                         let pos = base + offset;
                         batch
@@ -158,6 +209,17 @@ impl InterfenceEngine for LlamaCppEngine {
                     }
                     ctx.decode(&mut batch)
                         .map_err(|e| format!("Prompt decode failed: {e}"))?;
+                }
+
+                if tokens.len() > 64 && start_pos == 0 {
+                    if let Ok(state) = ctx.state_seq_get(0, LlamaStateSeqFlags::default()) {
+                        if let Ok(mut guard) = prefix_cache.lock() {
+                            *guard = Some(PrefixCache {
+                                tokens: tokens.clone(),
+                                state,
+                            });
+                        }
+                    }
                 }
 
                 let mut sampler = LlamaSampler::chain_simple([

@@ -6,9 +6,9 @@
   },
   "model": {
     "engine": "llamacpp",
-    "model_dir": "/home/ahmed/Downloads",
+    "model_dir": "/run/media/ahmed/New Volume/gemma/",
     "model_files": [
-      "Qwen3-4B-Q4_K_M.gguf"
+      "gemma-3-4b-it-q4_0.gguf"
     ],
     "quantization": "Q4_K_M",
     "force_cpu": true,
