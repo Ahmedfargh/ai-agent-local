@@ -186,7 +186,9 @@ impl ToolFactory {
         if enabled("net_diag") {
             factory.register(Arc::new(NetDiagTool::new(max_chars)));
         }
-
+        if enabled("run_camera_tool") {
+            factory.register(Arc::new(crate::tools::opencv::run_camera::RunCameraTool::new()));
+        }
         factory
     }
 
@@ -244,6 +246,7 @@ fn resolve_tool_alias(name: &str) -> Option<&'static str> {
         "memory" | "note" | "notes" => Some("memory_note"),
         "ingest" | "rag" | "index" => Some("rag_ingest"),
         "history" | "conversations" | "sessions" => Some("conversation_loader"),
+        "camera" | "webcam" => Some("run_camera_tool"),
         _ => None,
     }
 }
@@ -260,8 +263,12 @@ mod tests {
             crate::rag::vector_store::qdrant_db::vector_store::QdrantStore,
         >(&settings, None);
         assert_eq!(factory.init_tool("web_scraper").unwrap().name(), "scraper");
-        assert_eq!(factory.init_tool("calculator").unwrap().name(), "datetime_calc");
+        assert_eq!(
+            factory.init_tool("calculator").unwrap().name(),
+            "datetime_calc"
+        );
         assert_eq!(factory.init_tool("wifi").unwrap().name(), "net_diag");
+        assert_eq!(factory.init_tool("camera").unwrap().name(), "run_camera_tool");
         assert!(factory.init_tool("nonexistent_tool_xyz").is_none());
     }
 }

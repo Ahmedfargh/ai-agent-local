@@ -51,7 +51,7 @@ impl LlamaCppEngine {
             backend: None,
             model: None,
             prefix_cache: Arc::new(Mutex::new(None)),
-            mmproj_path: Some(PathBuf::from(&cfg.model_dir).join("mmproj")),
+            mmproj_path: Some(PathBuf::from(&cfg.model_dir).join("mmproj-model-f16-4B.gguf")),
             mmproj_model: None,
         }
     }
@@ -131,7 +131,7 @@ impl InterfenceEngine for LlamaCppEngine {
 
         self.backend = Some(Arc::new(backend));
         self.model = Some(Arc::new(model));
-        self.load_mmproj_model().await?;
+        // self.load_mmproj_model().await?;
         Ok(true)
     }
     

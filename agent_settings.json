@@ -98,6 +98,7 @@
       "device_info",
       "device_diagnose",
       "device_explorer",
+      "run_camera_tool",
       "datetime_calc",
       "pdf_reader",
       "package_tool",

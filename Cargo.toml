@@ -10,6 +10,7 @@ html2text = "0.16.7"
 indicatif = "0.17"
 llama-cpp-2 = {version= "0.1",features=["mtmd"]}
 mistralrs = "0.8.1"
+opencv = { version = "0.102.0", default-features = false, features = ["clang-runtime", "videoio", "imgproc", "imgcodecs", "highgui"] }
 ort = { version = "2.0.0-rc.15", default-features = false, features = ["load-dynamic"] }
 qdrant-client = "1.20.0"
 regex = "1.12.4"

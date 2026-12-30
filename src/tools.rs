@@ -25,3 +25,4 @@ pub mod scraper;
 pub mod shared;
 pub mod todo_sqlite;
 pub mod web_search;
+pub mod opencv;
