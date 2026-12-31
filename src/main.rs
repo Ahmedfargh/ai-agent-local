@@ -1,4 +1,5 @@
 use std::io::{self, Write};
+use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -85,11 +86,21 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             break;
         }
 
+        let (cleaned_prompt, images) = extract_media_from_input(prompt);
+        let effective_prompt = if cleaned_prompt.is_empty() && !images.is_empty() {
+            "Describe what you see in the attached media.".to_string()
+        } else {
+            cleaned_prompt
+        };
+        if !images.is_empty() {
+            println!("\x1b[2m📎 Attached {} image(s)\x1b[0m", images.len());
+        }
+
         let t_req = Instant::now();
         let mut first_token = true;
 
         agent
-            .run_streaming(prompt, |text| {
+            .run_streaming_with_images(&effective_prompt, images, |text| {
                 if first_token {
                     eprintln!("\x1b[2m[TTFT: {:.2}s]\x1b[0m", t_req.elapsed().as_secs_f32());
                     print!("\x1b[1;32m◆\x1b[0m ");
@@ -107,4 +118,79 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     Ok(())
+}
+
+/// Parse pasted or dragged-and-dropped image/video file paths from terminal input,
+/// preserving quoted paths (`'...'`, `"..."`) and backslash-escaped spaces (`\ `).
+fn extract_media_from_input(input: &str) -> (String, Vec<String>) {
+    let mut images = Vec::new();
+    let mut text_parts = Vec::new();
+
+    for tok in split_shell_like_tokens(input) {
+        let path = Path::new(&tok);
+        if path.is_file() {
+            let ext = path
+                .extension()
+                .and_then(|e| e.to_str())
+                .unwrap_or("")
+                .to_ascii_lowercase();
+            match ext.as_str() {
+                "png" | "jpg" | "jpeg" | "webp" | "bmp" => {
+                    images.push(tok);
+                    continue;
+                }
+                "mp4" | "avi" | "mkv" | "webm" | "mov" => {
+                    if let Ok(frames) =
+                        crate::tools::opencv::capture_video_camera::extract_video_keyframes(
+                            &tok, 4,
+                        )
+                    {
+                        images.extend(frames);
+                        continue;
+                    }
+                }
+                _ => {}
+            }
+        }
+        text_parts.push(tok);
+    }
+
+    (text_parts.join(" "), images)
+}
+
+fn split_shell_like_tokens(input: &str) -> Vec<String> {
+    let mut tokens = Vec::new();
+    let mut cur = String::new();
+    let mut quote: Option<char> = None;
+    let mut chars = input.chars().peekable();
+
+    while let Some(c) = chars.next() {
+        match quote {
+            Some(q) if c == q => {
+                quote = None;
+            }
+            Some(_) => {
+                cur.push(c);
+            }
+            None if c == '\'' || c == '"' => {
+                quote = Some(c);
+            }
+            None if c == '\\' => {
+                if let Some(&next) = chars.peek() {
+                    cur.push(next);
+                    chars.next();
+                }
+            }
+            None if c.is_whitespace() => {
+                if !cur.is_empty() {
+                    tokens.push(std::mem::take(&mut cur));
+                }
+            }
+            None => cur.push(c),
+        }
+    }
+    if !cur.is_empty() {
+        tokens.push(cur);
+    }
+    tokens
 }

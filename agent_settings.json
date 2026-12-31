@@ -10,11 +10,12 @@
     "model_files": [
       "gemma-3-4b-it-q4_0.gguf"
     ],
+    "mmproj_file": "mmproj-model-f16-4B.gguf",
     "quantization": "Q4_K_M",
     "force_cpu": true,
     "lazy_load": false,
     "with_logging": false,
-    "context_window": 4096,
+    "context_window": 8192,
     "max_output_tokens": 1024,
     "prefix_cache_n": 16
   },
@@ -99,6 +100,7 @@
       "device_diagnose",
       "device_explorer",
       "run_camera_tool",
+      "capture_video_camera",
       "datetime_calc",
       "pdf_reader",
       "package_tool",

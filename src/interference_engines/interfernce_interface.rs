@@ -25,6 +25,7 @@ pub struct InferenceRequest {
     pub presence_penalty: f32,
     pub enable_thinking: bool,
     pub stop_tokens: Vec<String>,
+    pub images: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default)]

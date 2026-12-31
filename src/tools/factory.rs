@@ -189,6 +189,11 @@ impl ToolFactory {
         if enabled("run_camera_tool") {
             factory.register(Arc::new(crate::tools::opencv::run_camera::RunCameraTool::new()));
         }
+        if enabled("capture_video_camera") {
+            factory.register(Arc::new(
+                crate::tools::opencv::capture_video_camera::CaptureVideoCamera::new(),
+            ));
+        }
         factory
     }
 

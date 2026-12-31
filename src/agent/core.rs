@@ -112,7 +112,20 @@ where
         Ok(())
     }
 
-    pub async fn run_streaming<F>(&mut self, prompt: &str, mut on_token: F) -> Result<String, String>
+    pub async fn run_streaming<F>(&mut self, prompt: &str, on_token: F) -> Result<String, String>
+    where
+        F: FnMut(&str),
+    {
+        self.run_streaming_with_images(prompt, Vec::new(), on_token)
+            .await
+    }
+
+    pub async fn run_streaming_with_images<F>(
+        &mut self,
+        prompt: &str,
+        images: Vec<String>,
+        mut on_token: F,
+    ) -> Result<String, String>
     where
         F: FnMut(&str),
     {
@@ -186,11 +199,19 @@ where
             self.settings.thinking.enabled && self.tools.tool_entries().is_empty();
 
         for step_idx in 0..self.settings.operations.max_plan_steps {
-            let req = self.settings.build_inference_request(
-                &self.static_system_prompt,
+            let sys_prompt = if step_idx == 0 && !images.is_empty() {
+                "You are a helpful vision assistant. Answer the user's request directly based on the attached image(s)."
+            } else {
+                self.static_system_prompt.as_str()
+            };
+            let mut req = self.settings.build_inference_request(
+                sys_prompt,
                 &messages,
                 step_thinking,
             );
+            if step_idx == 0 && !images.is_empty() {
+                req.images = images.clone();
+            }
             let raw = self.stream_reply(req, &mut on_token).await?;
             step_thinking = self.settings.thinking.enabled;
 

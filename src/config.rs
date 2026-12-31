@@ -64,6 +64,8 @@ pub struct ModelConfig {
     pub engine: String,
     pub model_dir: String,
     pub model_files: Vec<String>,
+    #[serde(default)]
+    pub mmproj_file: Option<String>,
     pub quantization: String,
     pub force_cpu: bool,
     pub lazy_load: bool,
@@ -389,6 +391,7 @@ impl AgentSettings {
             presence_penalty: self.sampling.presence_penalty,
             enable_thinking,
             stop_tokens: self.sampling.stop_tokens.clone(),
+            images: Vec::new(),
         }
     }
 
