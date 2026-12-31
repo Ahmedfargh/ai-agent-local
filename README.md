@@ -33,23 +33,38 @@ rust-ai/
 └── src/
     ├── main.rs                                 # CLI REPL entrypoint & streaming output
     ├── config.rs                               # Strongly-typed config loader & validator
+    ├── config/
+    │   └── schema.rs                           # AgentSettings & sub-config structs
+    ├── interfaces.rs                           # CLI & Web interface exports
+    ├── interfaces/
+    │   ├── cli.rs                              # Interactive rustyline CLI & media path parser
+    │   ├── web.rs                              # HTTP server & Vue 3 static asset serving
+    │   ├── ws.rs                               # WebSocket /ws real-time token streaming
+    │   └── fallback_ui.html                    # Fallback HTML when frontend/dist is absent
     ├── agent.rs                                # Agent module exports
     ├── agent/
+    │   ├── context.rs                          # Query embedding, RAG retrieval & active tool selection
     │   ├── interface.rs                        # AgentInterface trait & PlanStep / AgentOutput
-    │   ├── core.rs                             # AgentCore orchestrator & streaming loop
+    │   ├── core.rs                             # AgentCore orchestrator & multi-step tool loop
     │   ├── parser.rs                           # Multi-format JSON / <tool_call> parser & retry checks
     │   ├── prompt.rs                           # System/user/followup prompts & history trimming
     │   ├── router.rs                           # Semantic + keyword hybrid ToolRouter
     │   ├── runner.rs                           # Parallel ToolRunner, timeouts, URL guard & debug logs
+    │   ├── stream.rs                           # Delta streaming & ThinkFilter integration
     │   └── thinking.rs                         # Chunk-safe ThinkFilter & strip_think helper
-    ├── interference_engines.rs                 # Inference module exports
+    ├── interference_engines.rs                 # Inference module exports (ActiveEngine)
     ├── interference_engines/
-    │   ├── interfernce_interface.rs            # InterfenceEngine trait & BoxStream alias
+    │   ├── interfernce_interface.rs            # Engine-agnostic InterfenceEngine, InferenceRequest & StreamDelta
+    │   ├── llamacpp_engine/
+    │   │   ├── mod.rs                          # LlamaCppEngine lifecycle & token streaming
+    │   │   ├── eval.rs                         # KV-cache prefix reuse, chunked decode & mtmd image eval
+    │   │   └── prompt.rs                       # GGUF chat-template & <__media__> formatting
     │   └── mistralrs_engine/
     │       └── mistral_engine.rs               # GGUF mistral.rs implementation
     ├── rag.rs                                  # RAG module exports
     ├── rag/
-    │   ├── pipeline.rs                         # RagPipeline (chunking, ingest, retrieve, pack)
+    │   ├── chunker.rs                          # Overlap text chunking, context packing & stable IDs
+    │   ├── pipeline.rs                         # RagPipeline (ingest, retrieve, delete)
     │   ├── embedding/
     │   │   ├── interface/embedding_trait.rs    # EmbeddingTrait
     │   │   └── onnex_embedding/onnex_embedding.rs # NomicOnnxEmbedder (ort + tokenizers)
@@ -69,7 +84,7 @@ rust-ai/
         ├── command/mod.rs                      # Allowlisted shell command execution
         ├── conversation_loader/mod.rs          # Saved session list & loader
         ├── datetime_calc/{mod.rs, parser.rs}   # Local/UTC time, math parser/eval, date diff
-        ├── device_diagnose/mod.rs              # Health, disk usage, battery, services, logs, ports
+        ├── device_diagnose/{mod.rs, health.rs, disk.rs} # Health, disk usage, battery, services, logs, ports
         ├── device_explorer/mod.rs              # Bounded filesystem explorer
         ├── device_info/mod.rs                  # Hardware/OS/GPU/process inspector
         ├── file_editor/mod.rs                  # Scoped file write & patch
@@ -78,6 +93,7 @@ rust-ai/
         ├── memory_note/mod.rs                  # Save/recall long-term facts in Qdrant
         ├── net_diag/mod.rs                     # DNS, TCP port check, ping, Wi-Fi, IP
         ├── notify/mod.rs                       # Linux desktop notifications (notify-send)
+        ├── opencv/{mod.rs, run_camera.rs, capture_video_camera.rs} # Webcam photo & MP4/AVI video capture
         ├── package/mod.rs                      # Read-only pacman / dpkg package & cache inspector
         ├── pdf_reader/mod.rs                   # Local PDF text/metadata extractor (pdftotext/pdfinfo)
         ├── process/mod.rs                      # Process inspection & systemd unit logs

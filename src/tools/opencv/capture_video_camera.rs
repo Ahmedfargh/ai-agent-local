@@ -50,12 +50,20 @@ impl AiTool for CaptureVideoCamera {
 
             tokio::task::spawn_blocking(move || -> Result<String, String> {
                 let mut cam = videoio::VideoCapture::new(0, videoio::CAP_V4L2)
+                    .or_else(|_| videoio::VideoCapture::new(0, videoio::CAP_ANY))
                     .map_err(|e| format!("Failed to open camera: {e}"))?;
                 if !cam
                     .is_opened()
                     .map_err(|e| format!("Failed to check camera: {e}"))?
                 {
-                    return Err("Failed to open camera".to_string());
+                    cam = videoio::VideoCapture::new(0, videoio::CAP_ANY)
+                        .map_err(|e| format!("Failed to open camera with CAP_ANY: {e}"))?;
+                    if !cam
+                        .is_opened()
+                        .map_err(|e| format!("Failed to check camera: {e}"))?
+                    {
+                        return Err("Failed to open camera device 0".to_string());
+                    }
                 }
 
                 let mut first = core::Mat::default();
@@ -66,16 +74,7 @@ impl AiTool for CaptureVideoCamera {
                 }
 
                 let size = core::Size::new(640, 480);
-                let fourcc = videoio::VideoWriter::fourcc('m', 'p', '4', 'v')
-                    .map_err(|e| format!("Failed creating fourcc: {e}"))?;
-                let mut writer = videoio::VideoWriter::new(&out_path, fourcc, fps, size, true)
-                    .map_err(|e| format!("Failed creating VideoWriter '{}': {e}", out_path))?;
-                if !writer
-                    .is_opened()
-                    .map_err(|e| format!("VideoWriter not opened: {e}"))?
-                {
-                    return Err(format!("Failed to open VideoWriter for '{}'", out_path));
-                }
+                let (actual_path, mut writer) = open_video_writer(&out_path, fps, size)?;
 
                 let mut frames_written = 0usize;
                 let deadline = Instant::now() + Duration::from_secs(duration_secs);
@@ -109,20 +108,20 @@ impl AiTool for CaptureVideoCamera {
 
                 let mut extracted = Vec::new();
                 if extract_frames > 0 && frames_written > 0 {
-                    extracted = extract_video_keyframes(&out_path, extract_frames)?;
+                    extracted = extract_video_keyframes(&actual_path, extract_frames)?;
                 }
 
                 if extracted.is_empty() {
                     Ok(format!(
                         "Recorded {} frames ({}s) to {}",
-                        frames_written, duration_secs, out_path
+                        frames_written, duration_secs, actual_path
                     ))
                 } else {
                     Ok(format!(
                         "Recorded {} frames ({}s) to {}. Keyframes: {}",
                         frames_written,
                         duration_secs,
-                        out_path,
+                        actual_path,
                         extracted.join(", ")
                     ))
                 }
@@ -131,6 +130,43 @@ impl AiTool for CaptureVideoCamera {
             .map_err(|e| format!("CaptureVideoCamera task failed: {e}"))?
         })
     }
+}
+
+fn open_video_writer(
+    requested_path: &str,
+    fps: f64,
+    size: core::Size,
+) -> Result<(String, videoio::VideoWriter), String> {
+    let candidates: Vec<(String, i32)> = vec![
+        (
+            requested_path.to_string(),
+            videoio::VideoWriter::fourcc('m', 'p', '4', 'v').unwrap_or(0),
+        ),
+        (
+            requested_path.to_string(),
+            videoio::VideoWriter::fourcc('M', 'J', 'P', 'G').unwrap_or(0),
+        ),
+        (
+            Path::new(requested_path)
+                .with_extension("avi")
+                .display()
+                .to_string(),
+            videoio::VideoWriter::fourcc('M', 'J', 'P', 'G').unwrap_or(0),
+        ),
+    ];
+
+    for (path, fourcc) in candidates {
+        if let Ok(writer) = videoio::VideoWriter::new(&path, fourcc, fps, size, true) {
+            if writer.is_opened().unwrap_or(false) {
+                return Ok((path, writer));
+            }
+        }
+    }
+
+    Err(format!(
+        "Failed to open OpenCV VideoWriter for '{}' (tried mp4v and MJPG)",
+        requested_path
+    ))
 }
 
 /// Extract up to `max_frames` evenly-spaced PNG keyframes from a video file.

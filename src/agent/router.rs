@@ -143,6 +143,8 @@ pub fn tool_keywords(name: &str) -> &'static str {
         "rag_ingest" => "rag index embed ingest qdrant knowledge document",
         "memory_note" => "memory remember recall save note fact preference",
         "conversation_loader" => "history previous conversation past session chat log",
+        "run_camera_tool" => "camera webcam photo picture snapshot capture image frame selfie",
+        "capture_video_camera" => "video record webcam clip mp4 movie keyframes frames capture",
         _ => "",
     }
 }

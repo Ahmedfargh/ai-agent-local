@@ -252,6 +252,7 @@ fn resolve_tool_alias(name: &str) -> Option<&'static str> {
         "ingest" | "rag" | "index" => Some("rag_ingest"),
         "history" | "conversations" | "sessions" => Some("conversation_loader"),
         "camera" | "webcam" => Some("run_camera_tool"),
+        "video" | "record_video" | "capture_video" => Some("capture_video_camera"),
         _ => None,
     }
 }

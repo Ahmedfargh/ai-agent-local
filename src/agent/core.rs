@@ -3,6 +3,7 @@ use std::sync::Arc;
 
 use futures_util::StreamExt;
 
+use crate::agent::context::embed_query_once;
 use crate::agent::interface::{AgentInterface, AgentOutput, PlanStep};
 use crate::agent::parser::{
     looks_like_failed_tool_call, looks_like_unexecuted_tool_intent, parse_output,
@@ -15,11 +16,10 @@ use crate::agent::router::{ToolRouter, SEMANTIC_ROUTING_THRESHOLD, TOP_TOOLS_K};
 use crate::agent::runner::{
     execute_tool_steps, extract_urls, push_unique_urls, references_prior_urls,
 };
-use crate::agent::thinking::{strip_think, ThinkFilter};
+use crate::agent::stream::stream_reply;
+use crate::agent::thinking::strip_think;
 use crate::config::AgentSettings;
-use crate::interference_engines::interfernce_interface::{
-    ChatRole, InferenceRequest, InterfenceEngine, StreamDelta,
-};
+use crate::interference_engines::interfernce_interface::{ChatRole, InterfenceEngine};
 use crate::rag::embedding::interface::embedding_trait::EmbeddingTrait;
 use crate::rag::pipeline::RagPipeline;
 use crate::rag::vector_store::interface::VectorStore;
@@ -131,7 +131,12 @@ where
     {
         self.init().await?;
 
-        let query_vec = self.embed_query_once(prompt);
+        let query_vec = embed_query_once(
+            self.rag.as_deref(),
+            self.rag_ready,
+            &self.router,
+            prompt,
+        );
         let rag=self.rag.clone();
         let rag_read_clone=self.rag_ready.clone();
         let settings_clone=self.settings.clone();
@@ -201,7 +206,7 @@ where
         for step_idx in 0..self.settings.operations.max_plan_steps {
             let sys_prompt = if step_idx == 0 && !images.is_empty() {
                 "You are a helpful vision assistant. Answer the user's request directly based on the attached image(s)."
-            } else if step_idx == 0 && is_conversational_question(prompt) {
+            } else if step_idx == 0 && active_tools.is_empty() && !self.router.is_empty() {
                 "You are rust-ai, a local Rust AI assistant with system diagnostics, web search/scraping, Qdrant RAG memory, file/git/code tools, and webcam/vision capabilities. Answer the user's question directly and concisely in plain text. Do NOT output JSON or call tools."
             } else {
                 self.static_system_prompt.as_str()
@@ -214,7 +219,13 @@ where
             if step_idx == 0 && !images.is_empty() {
                 req.images = images.clone();
             }
-            let raw = self.stream_reply(req, &mut on_token).await?;
+            let raw = stream_reply(
+                &self.engine,
+                req,
+                self.settings.thinking.stream_reasoning,
+                &mut on_token,
+            )
+            .await?;
             step_thinking = self.settings.thinking.enabled;
 
             match parse_output(&raw) {
@@ -261,7 +272,15 @@ where
                             &messages,
                             false,
                         );
-                        answer = strip_think(&self.stream_reply(final_req, &mut on_token).await?);
+                        answer = strip_think(
+                            &stream_reply(
+                                &self.engine,
+                                final_req,
+                                self.settings.thinking.stream_reasoning,
+                                &mut on_token,
+                            )
+                            .await?,
+                        );
                         break;
                     }
                     last_plan_key = plan_key;
@@ -309,7 +328,13 @@ where
                 &messages,
                 false,
             );
-            let recovered = self.stream_reply(recovery_req, &mut on_token).await?;
+            let recovered = stream_reply(
+                &self.engine,
+                recovery_req,
+                self.settings.thinking.stream_reasoning,
+                &mut on_token,
+            )
+            .await?;
             answer = match parse_output(&recovered) {
                 AgentOutput::Final(t) => strip_think(&t),
                 AgentOutput::Plan(_) => strip_think(&recovered),
@@ -325,41 +350,6 @@ where
         Ok(answer)
     }
 
-    fn embed_query_once(&self, prompt: &str) -> Option<Vec<f32>> {
-        let rag = self.rag.as_ref()?;
-        if self.rag_ready || !self.router.is_empty() {
-            rag.embedder().embed_query(prompt).ok()
-        } else {
-            None
-        }
-    }
-
-    async fn retrieve_rag_context(&self, prompt: &str, query_vec: Option<&[f32]>) -> String {
-        let Some(rag) = &self.rag else {
-            return String::new();
-        };
-        if !self.rag_ready {
-            return String::new();
-        }
-        let budget = self.settings.prompt.token_budget.rag_context;
-        match query_vec {
-            Some(vec) => rag
-                .retrieve_context_with_vec(vec.to_vec(), budget)
-                .await
-                .unwrap_or_default(),
-            None => rag.retrieve_context(prompt, budget).await.unwrap_or_default(),
-        }
-    }
-
-    fn select_active_tools(&self, prompt: &str, query_vec: Option<&[f32]>) -> Vec<String> {
-        match (query_vec, self.router.is_empty()) {
-            (Some(vec), false) if self.settings.prompt.include_tool_schemas => {
-                self.router.select(prompt, vec, TOP_TOOLS_K)
-            }
-            _ => Vec::new(),
-        }
-    }
-
     fn push_history(&mut self, prompt: &str, answer: &str) {
         self.history.push((ChatRole::User, prompt.to_string()));
         self.history.push((ChatRole::Assistant, answer.to_string()));
@@ -368,61 +358,6 @@ where
             let drop_n = self.history.len() - max_msgs;
             self.history.drain(..drop_n);
         }
-    }
-
-    async fn stream_reply<F>(
-        &self,
-        req: InferenceRequest,
-        on_token: &mut F,
-    ) -> Result<String, String>
-    where
-        F: FnMut(&str),
-    {
-        let mut stream = self.engine.infer(req).await?;
-        let mut full = String::new();
-        let mut think_filter = ThinkFilter::default();
-        let mut announced_think = false;
-        let stream_reasoning = self.settings.thinking.stream_reasoning;
-
-        while let Some(item) = stream.next().await {
-            let StreamDelta {
-                content,
-                reasoning_content,
-            } = item?;
-
-            if let Some(r) = reasoning_content.as_deref().filter(|s| !s.is_empty()) {
-                if stream_reasoning {
-                    on_token(r);
-                } else if !announced_think {
-                    announced_think = true;
-                    eprintln!("[thinking...]");
-                }
-            }
-            if let Some(c) = content.as_deref().filter(|s| !s.is_empty()) {
-                full.push_str(c);
-                if stream_reasoning {
-                    on_token(c);
-                } else {
-                    let (visible, entered_think) = think_filter.push(c);
-                    if entered_think && !announced_think {
-                        announced_think = true;
-                        eprintln!("[thinking...]");
-                    }
-                    if !visible.is_empty() {
-                        on_token(&visible);
-                    }
-                }
-            }
-        }
-
-        if !stream_reasoning {
-            let tail = think_filter.flush();
-            if !tail.is_empty() {
-                on_token(&tail);
-            }
-        }
-
-        Ok(full)
     }
 }
 
@@ -447,21 +382,4 @@ where
         .await
         .observation
     }
-}
-
-fn is_conversational_question(prompt: &str) -> bool {
-    let lower = prompt.trim().to_ascii_lowercase();
-    let short_greetings = ["hi", "hello", "hey", "yo", "salam", "marhaba"];
-    if short_greetings.contains(&lower.trim_end_matches(&['!', '?', '.'][..])) {
-        return true;
-    }
-    let meta_phrases = [
-        "how can you help",
-        "what can you do",
-        "who are you",
-        "what are you",
-        "help me",
-    ];
-    lower.split_whitespace().count() <= 10
-        && meta_phrases.iter().any(|p| lower.contains(p))
 }
