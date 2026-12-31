@@ -1,5 +1,9 @@
 /target
 /qdrant_storage
 /data
+/frontend/node_modules
+/frontend/dist
+screenshot.png
+capture.mp4
 .$*.drawio.bkp
 .$*.drawio.dtmp

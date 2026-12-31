@@ -201,6 +201,8 @@ where
         for step_idx in 0..self.settings.operations.max_plan_steps {
             let sys_prompt = if step_idx == 0 && !images.is_empty() {
                 "You are a helpful vision assistant. Answer the user's request directly based on the attached image(s)."
+            } else if step_idx == 0 && is_conversational_question(prompt) {
+                "You are rust-ai, a local Rust AI assistant with system diagnostics, web search/scraping, Qdrant RAG memory, file/git/code tools, and webcam/vision capabilities. Answer the user's question directly and concisely in plain text. Do NOT output JSON or call tools."
             } else {
                 self.static_system_prompt.as_str()
             };
@@ -445,4 +447,21 @@ where
         .await
         .observation
     }
+}
+
+fn is_conversational_question(prompt: &str) -> bool {
+    let lower = prompt.trim().to_ascii_lowercase();
+    let short_greetings = ["hi", "hello", "hey", "yo", "salam", "marhaba"];
+    if short_greetings.contains(&lower.trim_end_matches(&['!', '?', '.'][..])) {
+        return true;
+    }
+    let meta_phrases = [
+        "how can you help",
+        "what can you do",
+        "who are you",
+        "what are you",
+        "help me",
+    ];
+    lower.split_whitespace().count() <= 10
+        && meta_phrases.iter().any(|p| lower.contains(p))
 }
